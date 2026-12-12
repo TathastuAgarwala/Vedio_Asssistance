@@ -1,0 +1,220 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+.material-symbols-outlined,
+.material-symbols-rounded,
+.material-symbols-sharp,
+.material-icons {
+  display: inline-block;
+  width: 1em;
+  height: 1em;
+  line-height: 1 !important;
+  box-sizing: content-box;
+  overflow: hidden;
+  white-space: nowrap;
+  direction: ltr;
+  vertical-align: middle;
+}
+
+:root {
+  --cube-color: #5AF0B3;
+  --cube-color-soft: rgba(90, 240, 179, 0.22);
+  --cube-color-glow: rgba(90, 240, 179, 0.42);
+  --theme-accent: #5AF0B3;
+  --theme-on-accent: #003825;
+  --theme-bg: #06160F;
+  --theme-sidebar: #03110A;
+  --theme-surface: #13231B;
+  --theme-surface-high: #1D2D25;
+  --theme-border: rgba(90, 240, 179, 0.22);
+  --theme-secondary-bg: rgba(90, 240, 179, 0.16);
+  --theme-aura-strong: rgba(90, 240, 179, 0.16);
+  --theme-aura-mid: rgba(90, 240, 179, 0.08);
+  --theme-grid-line: rgba(90, 240, 179, 0.05);
+}
+
+.theme-bg {
+  background-color: var(--theme-bg) !important;
+  transition: background-color 280ms ease-out;
+}
+
+.theme-sidebar {
+  background-color: var(--theme-sidebar) !important;
+  border-color: var(--theme-border) !important;
+  transition: background-color 280ms ease-out, border-color 280ms ease-out;
+}
+
+.theme-surface {
+  background-color: var(--theme-surface) !important;
+  border-color: var(--theme-border) !important;
+  transition: background-color 280ms ease-out, border-color 280ms ease-out;
+}
+
+.theme-surface-high {
+  background-color: var(--theme-surface-high) !important;
+  border-color: var(--theme-border) !important;
+  transition: background-color 280ms ease-out, border-color 280ms ease-out;
+}
+
+.theme-border {
+  border-color: var(--theme-border) !important;
+  transition: border-color 280ms ease-out;
+}
+
+.theme-accent-text {
+  color: var(--theme-accent) !important;
+  transition: color 220ms ease-out;
+}
+
+.theme-accent-bg {
+  background-color: var(--theme-accent) !important;
+  color: var(--theme-on-accent) !important;
+  transition: background-color 220ms ease-out, color 220ms ease-out;
+}
+
+.theme-nav-active {
+  background-color: var(--theme-secondary-bg) !important;
+  color: var(--theme-accent) !important;
+  transition: background-color 220ms ease-out, color 220ms ease-out;
+}
+
+/* Atmospheric full-screen workspace aura */
+.forest-aura {
+  background:
+    radial-gradient(ellipse 72% 52% at 50% 24%, var(--theme-aura-strong) 0%, var(--theme-aura-mid) 44%, transparent 76%),
+    radial-gradient(circle at 82% 88%, var(--theme-aura-mid) 0%, transparent 48%),
+    radial-gradient(circle at 18% 78%, var(--theme-aura-mid) 0%, transparent 48%);
+  transition: background 280ms ease-out;
+}
+
+/* Subtle technical grid overlay */
+.forest-grid {
+  background-image:
+    linear-gradient(to right, var(--theme-grid-line) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--theme-grid-line) 1px, transparent 1px);
+  background-size: 48px 48px;
+  mask-image: radial-gradient(ellipse 75% 65% at 50% 35%, black 20%, transparent 80%);
+  -webkit-mask-image: radial-gradient(ellipse 75% 65% at 50% 35%, black 20%, transparent 80%);
+}
+
+/* 3D Holocron Cube Scene */
+.cube-stage {
+  perspective: 850px;
+  width: 148px;
+  height: 148px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: grab;
+  user-select: none;
+  touch-action: none;
+  position: relative;
+}
+
+.cube-stage:active {
+  cursor: grabbing;
+}
+
+.cube-ambient-halo {
+  position: absolute;
+  width: 176px;
+  height: 176px;
+  border-radius: 9999px;
+  background: radial-gradient(circle, var(--cube-color-glow) 0%, var(--cube-color-soft) 38%, transparent 72%);
+  filter: blur(18px);
+  pointer-events: none;
+  transition: background 250ms ease-out, transform 250ms ease-out;
+}
+
+.cube-3d {
+  width: 108px;
+  height: 108px;
+  position: relative;
+  transform-style: preserve-3d;
+  will-change: transform;
+}
+
+.cube-face {
+  position: absolute;
+  inset: 0;
+  width: 108px;
+  height: 108px;
+  background: linear-gradient(145deg, var(--theme-surface), var(--theme-sidebar));
+  border: 1.5px solid var(--cube-color);
+  box-shadow:
+    inset 0 0 18px var(--cube-color-soft),
+    0 0 12px rgba(0, 0, 0, 0.45);
+  border-radius: 10px;
+  backface-visibility: visible;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: background 280ms ease-out, border-color 220ms ease-out, box-shadow 220ms ease-out;
+}
+
+.cube-face svg {
+  width: 92px;
+  height: 92px;
+  display: block;
+}
+
+.cube-face-front  { transform: rotateY(0deg) translateZ(54px); }
+.cube-face-back   { transform: rotateY(180deg) translateZ(54px); }
+.cube-face-right  { transform: rotateY(90deg) translateZ(54px); }
+.cube-face-left   { transform: rotateY(-90deg) translateZ(54px); }
+.cube-face-top    { transform: rotateX(90deg) translateZ(54px); }
+.cube-face-bottom { transform: rotateX(-90deg) translateZ(54px); }
+
+/* Inner glowing energy core */
+.cube-core {
+  position: absolute;
+  width: 44px;
+  height: 44px;
+  left: 32px;
+  top: 32px;
+  transform-style: preserve-3d;
+  pointer-events: none;
+}
+
+.cube-core-face {
+  position: absolute;
+  inset: 0;
+  border-radius: 6px;
+  background: var(--cube-color-soft);
+  border: 1px solid var(--cube-color);
+  box-shadow: 0 0 16px var(--cube-color-glow);
+  transition: background 220ms ease-out, border-color 220ms ease-out, box-shadow 220ms ease-out;
+}
+
+.core-front  { transform: rotateY(0deg) translateZ(22px); }
+.core-back   { transform: rotateY(180deg) translateZ(22px); }
+.core-right  { transform: rotateY(90deg) translateZ(22px); }
+.core-left   { transform: rotateY(-90deg) translateZ(22px); }
+.core-top    { transform: rotateX(90deg) translateZ(22px); }
+.core-bottom { transform: rotateX(-90deg) translateZ(22px); }
+
+.cube-stroke {
+  stroke: var(--cube-color);
+  transition: stroke 220ms ease-out;
+}
+
+.cube-fill-soft {
+  fill: var(--cube-color-soft);
+  transition: fill 220ms ease-out;
+}
+
+.cube-fill-solid {
+  fill: var(--cube-color);
+  transition: fill 220ms ease-out;
+}
+
+.swatch-ring-active {
+  box-shadow: 0 0 0 2px var(--theme-bg), 0 0 0 3.5px var(--cube-color);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cube-ambient-halo {
+    transition: none;
+  }
+}

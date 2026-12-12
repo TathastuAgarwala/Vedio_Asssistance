@@ -6,10 +6,14 @@ DOWNLOAD_DIR = 'downloades'
 os.makedirs(DOWNLOAD_DIR,exist_ok = True)
 
 def download_youtube_audio(url :str) ->str:
-    output_path = os.path.join(DOWNLOAD_DIR, "%(title)s.%(ext)s")
-    ydl_opts = {
-        "format": "bestaudio/best",
+    output_path = os.path.join(DOWNLOAD_DIR, "%(title)s [%(id)s].%(ext)s")
+    base_opts = {
+        "format": "bestaudio*/best",
         "outtmpl": output_path,
+        "js_runtimes": {"node": {}},
+        "noplaylist": True,
+        "cachedir": False,
+        "retries": 3,
         "postprocessors": [
             {
                 "key": "FFmpegExtractAudio",
@@ -19,10 +23,21 @@ def download_youtube_audio(url :str) ->str:
         ],
         "quiet": True,
     }
-    with yt_dlp.YoutubeDL(ydl_opts) as ydl:
-        info = ydl.extract_info(url, download=True)
-        filename = ydl.prepare_filename(info).replace(".webm", ".wav").replace(".m4a", ".wav")
-    return filename
+    try:
+        with yt_dlp.YoutubeDL(base_opts) as ydl:
+            info = ydl.extract_info(url, download=True)
+            raw_filename = ydl.prepare_filename(info)
+            return os.path.splitext(raw_filename)[0] + ".wav"
+    except Exception:
+        fallback_opts = {
+            **base_opts,
+            "format": "best",
+            "extractor_args": {"youtube": {"player_client": ["mweb", "web"]}},
+        }
+        with yt_dlp.YoutubeDL(fallback_opts) as ydl:
+            info = ydl.extract_info(url, download=True)
+            raw_filename = ydl.prepare_filename(info)
+            return os.path.splitext(raw_filename)[0] + ".wav"
 
 
 
@@ -63,4 +78,5 @@ def process_input(source: str) -> list:
     chunks = chunk_audio(wav_path)
     print(f"Audio ready — {len(chunks)} chunk(s) created.")
     return chunks
+
 
