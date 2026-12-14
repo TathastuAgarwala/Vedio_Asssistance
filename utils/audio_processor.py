@@ -23,21 +23,33 @@ def download_youtube_audio(url :str) ->str:
         ],
         "quiet": True,
     }
-    try:
-        with yt_dlp.YoutubeDL(base_opts) as ydl:
-            info = ydl.extract_info(url, download=True)
-            raw_filename = ydl.prepare_filename(info)
-            return os.path.splitext(raw_filename)[0] + ".wav"
-    except Exception:
-        fallback_opts = {
+    attempts = [
+        base_opts,
+        {
+            **base_opts,
+            "extractor_args": {"youtube": {"player_client": ["ios", "android_vr"]}},
+        },
+        {
             **base_opts,
             "format": "best",
-            "extractor_args": {"youtube": {"player_client": ["mweb", "web"]}},
-        }
-        with yt_dlp.YoutubeDL(fallback_opts) as ydl:
-            info = ydl.extract_info(url, download=True)
-            raw_filename = ydl.prepare_filename(info)
-            return os.path.splitext(raw_filename)[0] + ".wav"
+            "extractor_args": {"youtube": {"player_client": ["tv_embedded", "mweb", "web"]}},
+        },
+    ]
+
+    last_err = None
+    for opts in attempts:
+        try:
+            with yt_dlp.YoutubeDL(opts) as ydl:
+                info = ydl.extract_info(url, download=True)
+                raw_filename = ydl.prepare_filename(info)
+                return os.path.splitext(raw_filename)[0] + ".wav"
+        except Exception as exc:
+            last_err = exc
+
+    raise RuntimeError(
+        f"YouTube blocked audio download from this server IP ({last_err}). "
+        "Please upload the MP4/MP3/WAV file directly using 'Attach MP4 or audio'."
+    )
 
 
 
