@@ -81,16 +81,52 @@ def _set_job_step(job_id: str, step: str, state: str):
             JOBS[job_id]["current_step"] = step
 
 
+def _fetch_youtube_transcript_fallback(url: str) -> Optional[str]:
+    """Fetch YouTube captions directly when audio download is blocked by server IP."""
+    match = re.search(r"(?:v=|youtu\.be/|shorts/|embed/)([A-Za-z0-9_-]{11})", url)
+    if not match:
+        return None
+    video_id = match.group(1)
+    try:
+        from youtube_transcript_api import YouTubeTranscriptApi
+    except ImportError:
+        return None
+
+    langs = ["en", "en-US", "en-GB", "hi"]
+    try:
+        if hasattr(YouTubeTranscriptApi, "get_transcript"):
+            entries = YouTubeTranscriptApi.get_transcript(video_id, languages=langs)
+            text = " ".join(item.get("text", "") for item in entries).strip()
+        else:
+            api = YouTubeTranscriptApi()
+            fetched = api.fetch(video_id, languages=langs)
+            text = " ".join(getattr(snippet, "text", "") for snippet in fetched).strip()
+        return text or None
+    except Exception:
+        return None
+
+
 def _run_analysis_job(job_id: str, source: str, language: str, source_label: str):
     session_id = job_id
     collection_name = f"session_{session_id}"
     try:
         _set_job_step(job_id, "audio", "active")
-        chunks = process_input(source)
+        transcript = None
+        try:
+            chunks = process_input(source)
+        except Exception as audio_exc:
+            if source.startswith(("http://", "https://")):
+                transcript = _fetch_youtube_transcript_fallback(source)
+                if not transcript:
+                    raise audio_exc
+            else:
+                raise
+
         _set_job_step(job_id, "audio", "done")
 
         _set_job_step(job_id, "transcript", "active")
-        transcript = transcribe_all(chunks, language)
+        if transcript is None:
+            transcript = transcribe_all(chunks, language)
         _set_job_step(job_id, "transcript", "done")
 
         _set_job_step(job_id, "title", "active")

@@ -15,7 +15,8 @@ def download_youtube_audio(url: str) -> str:
         "remote_components": ["ejs:github"],
         "noplaylist": True,
         "cachedir": False,
-        "retries": 3,
+        "retries": 1,
+        "socket_timeout": 15,
         "postprocessors": [
             {
                 "key": "FFmpegExtractAudio",

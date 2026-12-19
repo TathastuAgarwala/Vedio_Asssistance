@@ -4,6 +4,7 @@
 
 # ── Audio / Video acquisition ─────────────────────────────────────────────────
 yt-dlp[default]>=2026.12.06
+youtube-transcript-api>=0.6.2
 pydub>=0.25.1
 
 # ── Speech-to-Text (local Whisper, CPU-only PyTorch) ──────────────────────────
