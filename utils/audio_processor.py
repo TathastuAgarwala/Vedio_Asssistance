@@ -5,12 +5,14 @@ import os
 DOWNLOAD_DIR = 'downloades'
 os.makedirs(DOWNLOAD_DIR,exist_ok = True)
 
-def download_youtube_audio(url :str) ->str:
+def download_youtube_audio(url: str) -> str:
+    """Download YouTube audio as WAV, trying multiple player clients and optional cookies/proxy."""
     output_path = os.path.join(DOWNLOAD_DIR, "%(title)s [%(id)s].%(ext)s")
     base_opts = {
         "format": "bestaudio*/best",
         "outtmpl": output_path,
         "js_runtimes": {"node": {}},
+        "remote_components": ["ejs:github"],
         "noplaylist": True,
         "cachedir": False,
         "retries": 3,
@@ -23,33 +25,39 @@ def download_youtube_audio(url :str) ->str:
         ],
         "quiet": True,
     }
-    attempts = [
-        base_opts,
-        {
-            **base_opts,
-            "extractor_args": {"youtube": {"player_client": ["ios", "android_vr"]}},
-        },
-        {
-            **base_opts,
-            "format": "best",
-            "extractor_args": {"youtube": {"player_client": ["tv_embedded", "mweb", "web"]}},
-        },
+
+    cookies_file = os.getenv("YTDLP_COOKIES_FILE") or (
+        "cookies.txt" if os.path.isfile("cookies.txt") else None
+    )
+    if cookies_file and os.path.isfile(cookies_file):
+        base_opts["cookiefile"] = cookies_file
+
+    proxy = os.getenv("YTDLP_PROXY")
+    if proxy:
+        base_opts["proxy"] = proxy
+
+    strategies = [
+        {},
+        {"extractor_args": {"youtube": {"player_client": ["tv", "android_vr", "ios"]}}},
+        {"format": "best", "extractor_args": {"youtube": {"player_client": ["android", "ios", "web_embedded"]}}},
+        {"format": "best", "extractor_args": {"youtube": {"player_client": ["mweb", "web"]}}},
     ]
 
-    last_err = None
-    for opts in attempts:
+    last_exc: Exception | None = None
+    for overrides in strategies:
+        opts = {**base_opts, **overrides}
         try:
             with yt_dlp.YoutubeDL(opts) as ydl:
                 info = ydl.extract_info(url, download=True)
                 raw_filename = ydl.prepare_filename(info)
                 return os.path.splitext(raw_filename)[0] + ".wav"
         except Exception as exc:
-            last_err = exc
+            last_exc = exc
 
     raise RuntimeError(
-        f"YouTube blocked audio download from this server IP ({last_err}). "
+        f"YouTube blocked audio download from this server IP ({last_exc}). "
         "Please upload the MP4/MP3/WAV file directly using 'Attach MP4 or audio'."
-    )
+    ) from last_exc
 
 
 

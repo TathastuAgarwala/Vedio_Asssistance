@@ -1,9 +1,13 @@
 .env
+.env.*
+!.env.example
 .venv/
+venv/
 __pycache__/
-*.pyc
-vector_db/
+*.py[cod]
 downloades/
 uploads/
+vector_db/
 frontend/node_modules/
 frontend/dist/
+*.log
