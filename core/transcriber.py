@@ -1,4 +1,3 @@
-import whisper
 import os
 import requests
 from pydub import AudioSegment
@@ -19,12 +18,12 @@ _model = None
 
 
 def load_model():
+    global _model
+    if _model is None:
+        import whisper
 
-    global _model  
-
-    if _model is None: 
         print(f"Loading Whisper model: {WHISPER_MODEL} ...")
-        _model = whisper.load_model(WHISPER_MODEL) 
+        _model = whisper.load_model(WHISPER_MODEL)
         print("Whisper model loaded.")
     return _model 
 
@@ -39,7 +38,8 @@ def transcribe_chunk_whisper(chunk_path: str) -> str:
 
 def _send_to_sarvam(piece_path: str) -> str:
     """Send one ≤30s WAV file to Sarvam and return the English transcript."""
-    headers = {"api-subscription-key": SARVAM_API_KEY}
+    api_key = os.getenv("SARVAM_API_KEY") or SARVAM_API_KEY
+    headers = {"api-subscription-key": api_key}
 
     with open(piece_path, "rb") as f:
         files = {"file": (os.path.basename(piece_path), f, "audio/wav")}
@@ -65,7 +65,7 @@ def transcribe_chunk_sarvam(chunk_path: str) -> str:
     Sarvam sync API only accepts ≤30s audio. We split this chunk into
     25-second pieces, send each separately, and join the transcripts.
     """
-    if not SARVAM_API_KEY:
+    if not (os.getenv("SARVAM_API_KEY") or SARVAM_API_KEY):
         raise RuntimeError("SARVAM_API_KEY is not set in environment / .env")
 
     audio = AudioSegment.from_wav(chunk_path)
@@ -92,22 +92,27 @@ def transcribe_chunk_sarvam(chunk_path: str) -> str:
 
 
 
-def transcribe_chunk(chunk_path: str, language: str = "english") -> str:
-    """
-    Route one chunk to Whisper or Sarvam depending on language choice.
-    - english  → Whisper (local model)
-    - hinglish / hindi → Sarvam (translates to English while transcribing)
-    """
+def _use_sarvam(language: str) -> bool:
+    """Use Sarvam API for Hindi/Hinglish, or for English when SARVAM_API_KEY is set (avoids loading local Torch/Whisper in 512MB containers)."""
     if language.lower() in ("hinglish", "hindi"):
+        return True
+    has_sarvam = bool(os.getenv("SARVAM_API_KEY") or SARVAM_API_KEY)
+    force_local = os.getenv("USE_LOCAL_WHISPER", "").strip().lower() in ("1", "true", "yes")
+    return has_sarvam and not force_local
+
+
+def transcribe_chunk(chunk_path: str, language: str = "english") -> str:
+    """Route one chunk to Sarvam API or local Whisper."""
+    if _use_sarvam(language):
         return transcribe_chunk_sarvam(chunk_path)
     return transcribe_chunk_whisper(chunk_path)
 
 
 def transcribe_all(chunks: list, language: str = "english") -> str:
 
-    full_transcript = "" 
+    full_transcript = ""
 
-    engine = "Sarvam AI" if language.lower() in ("hinglish", "hindi") else "Whisper"
+    engine = "Sarvam AI" if _use_sarvam(language) else "Whisper"
     print(f"Using {engine} for transcription.")
 
     for i, chunk in enumerate(chunks):  

@@ -1,6 +1,5 @@
 import os
 from langchain_chroma import Chroma
-from langchain_huggingface import HuggingFaceEmbeddings
 from langchain_text_splitters import RecursiveCharacterTextSplitter
 from langchain_core.documents import Document
 
@@ -14,10 +13,21 @@ _embeddings = None
 def get_embeddings():
     global _embeddings
     if _embeddings is None:
-        _embeddings = HuggingFaceEmbeddings(
-            model_name=EMBEDDING_MODEL,
-            model_kwargs={"device": "cpu"},
-        )
+        mistral_key = os.getenv("MISTRAL_API_KEY")
+        if mistral_key:
+            from langchain_mistralai import MistralAIEmbeddings
+
+            _embeddings = MistralAIEmbeddings(
+                model=os.getenv("MISTRAL_EMBED_MODEL", "mistral-embed"),
+                api_key=mistral_key,
+            )
+        else:
+            from langchain_huggingface import HuggingFaceEmbeddings
+
+            _embeddings = HuggingFaceEmbeddings(
+                model_name=EMBEDDING_MODEL,
+                model_kwargs={"device": "cpu"},
+            )
     return _embeddings
 
 
