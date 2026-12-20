@@ -1,4 +1,7 @@
+import hashlib
+import math
 import os
+import re
 import requests
 from langchain_chroma import Chroma
 from langchain_core.documents import Document
@@ -12,16 +15,68 @@ EMBEDDING_MODEL = "all-MiniLM-L6-v2"
 _embeddings = None
 
 
+class _LocalHashEmbeddings(Embeddings):
+    """Zero-dependency, 0-MB RAM fallback embeddings using hashed word/char n-grams."""
+
+    def __init__(self, dim: int = 384):
+        self.dim = dim
+
+    def _embed_one(self, text: str) -> list[float]:
+        vec = [0.0] * self.dim
+        tokens = re.findall(r"\w+", (text or "").lower())
+        if not tokens:
+            vec[0] = 1.0
+            return vec
+        for tok in tokens:
+            h = int(hashlib.blake2b(tok.encode("utf-8"), digest_size=8).hexdigest(), 16)
+            idx = h % self.dim
+            sign = 1.0 if ((h >> 8) & 1) else -1.0
+            vec[idx] += sign
+        norm = math.sqrt(sum(v * v for v in vec)) or 1.0
+        return [v / norm for v in vec]
+
+    def embed_documents(self, texts: list[str]) -> list[list[float]]:
+        return [self._embed_one(t) for t in texts]
+
+    def embed_query(self, text: str) -> list[float]:
+        return self._embed_one(text)
+
+
 class _MistralHTTPEmbeddings(Embeddings):
-    """Lightweight Mistral embeddings client via REST API (avoids HF tokenizer)."""
+    """Lightweight Mistral embeddings client via REST API with automatic fallback on 401/402."""
 
     def __init__(self, api_key: str, model: str = "mistral-embed"):
         self.api_key = api_key
         self.model = model
+        self._fallback: Embeddings | None = None
+
+    def _get_fallback(self) -> Embeddings:
+        if self._fallback is None:
+            try:
+                from chromadb.utils.embedding_functions import DefaultEmbeddingFunction
+
+                ef = DefaultEmbeddingFunction()
+
+                class _ChromaONNXEmbeddings(Embeddings):
+                    def embed_documents(self, texts: list[str]) -> list[list[float]]:
+                        return [list(map(float, v)) for v in ef(texts)]
+
+                    def embed_query(self, text: str) -> list[float]:
+                        return list(map(float, ef([text])[0]))
+
+                # Smoke-test once so tokenizer/ONNX errors fall back cleanly
+                _ = _ChromaONNXEmbeddings().embed_query("test")
+                self._fallback = _ChromaONNXEmbeddings()
+            except Exception:
+                self._fallback = _LocalHashEmbeddings()
+        return self._fallback
 
     def embed_documents(self, texts: list[str]) -> list[list[float]]:
         if not texts:
             return []
+        if self._fallback is not None:
+            return self._fallback.embed_documents(texts)
+
         embeddings: list[list[float]] = []
         batch_size = 32
         for i in range(0, len(texts), batch_size):
@@ -35,6 +90,8 @@ class _MistralHTTPEmbeddings(Embeddings):
                 json={"model": self.model, "input": batch},
                 timeout=60,
             )
+            if resp.status_code in (401, 402, 429):
+                return self._get_fallback().embed_documents(texts)
             resp.raise_for_status()
             data = sorted(resp.json()["data"], key=lambda item: item["index"])
             embeddings.extend(item["embedding"] for item in data)
