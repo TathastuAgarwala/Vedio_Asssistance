@@ -2,26 +2,31 @@ import React, { useEffect, useRef, useState } from 'react';
 
 export default function AudioChatView({ session, onSendMessage, onOpenNotes }) {
   const [question, setQuestion] = useState('');
+  const [pendingQuestion, setPendingQuestion] = useState('');
   const [sending, setSending] = useState(false);
   const [error, setError] = useState('');
   const bottomRef = useRef(null);
 
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: 'smooth' });
-  }, [session?.chat_history?.length]);
+  }, [session?.chat_history?.length, pendingQuestion]);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    e.stopPropagation();
     const trimmed = question.trim();
-    if (!trimmed || sending) return;
+    if (!trimmed || sending || !session?.session_id) return;
     setQuestion('');
+    setPendingQuestion(trimmed);
     setError('');
     setSending(true);
     try {
       await onSendMessage(session.session_id, trimmed);
     } catch (err) {
       setError(err.message || 'Failed to get answer from RAG engine');
+      setQuestion(trimmed);
     } finally {
+      setPendingQuestion('');
       setSending(false);
     }
   };
@@ -113,12 +118,22 @@ export default function AudioChatView({ session, onSendMessage, onOpenNotes }) {
         )}
 
         {sending && (
-          <div className="flex items-start flex-col gap-1">
-            <span className="font-label text-label-sm text-dark-outline px-1">ConvoMind RAG</span>
-            <div className="rounded-md px-4 py-3 bg-dark-surface-container-high theme-surface-high border border-dark-outline-variant text-dark-on-surface-variant font-body text-body-sm">
-              Searching transcript &amp; generating answer…
+          <>
+            {pendingQuestion && (
+              <div className="flex flex-col gap-1 items-end">
+                <span className="font-label text-label-sm text-dark-outline px-1">You</span>
+                <div className="max-w-[85%] rounded-md px-4 py-3 font-body text-body-md whitespace-pre-wrap leading-relaxed theme-nav-active border border-dark-primary/30">
+                  {pendingQuestion}
+                </div>
+              </div>
+            )}
+            <div className="flex items-start flex-col gap-1">
+              <span className="font-label text-label-sm text-dark-outline px-1">ConvoMind RAG</span>
+              <div className="rounded-md px-4 py-3 bg-dark-surface-container-high theme-surface-high border border-dark-outline-variant text-dark-on-surface-variant font-body text-body-sm">
+                Searching transcript &amp; generating answer…
+              </div>
             </div>
-          </div>
+          </>
         )}
         <div ref={bottomRef} />
       </div>

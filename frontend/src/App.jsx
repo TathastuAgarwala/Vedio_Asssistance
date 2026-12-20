@@ -47,7 +47,18 @@ export default function App() {
     fetch('/api/sessions')
       .then((res) => (res.ok ? res.json() : null))
       .then((data) => {
-        if (data?.sessions) setSessions(data.sessions);
+        if (data?.sessions) {
+          setSessions(data.sessions);
+          const savedId = sessionStorage.getItem('convomind_active_session_id');
+          if (savedId && data.sessions.some((s) => s.session_id === savedId)) {
+            fetch(`/api/sessions/${savedId}`)
+              .then((r) => (r.ok ? r.json() : null))
+              .then((sessionData) => {
+                if (sessionData) setActiveSession(sessionData);
+              })
+              .catch(() => {});
+          }
+        }
       })
       .catch(() => {});
   }, []);
@@ -62,6 +73,7 @@ export default function App() {
         const data = await res.json();
         setActiveJob(data);
         if (data.status === 'completed' && data.result) {
+          sessionStorage.setItem('convomind_active_session_id', data.result.session_id);
           setActiveSession(data.result);
           setSessions((prev) => {
             const exists = prev.some((s) => s.session_id === data.result.session_id);
@@ -130,11 +142,13 @@ export default function App() {
     const res = await fetch(`/api/sessions/${sessionId}`);
     if (res.ok) {
       const data = await res.json();
+      sessionStorage.setItem('convomind_active_session_id', sessionId);
       setActiveSession(data);
     }
   };
 
   const handleNewAnalysis = () => {
+    sessionStorage.removeItem('convomind_active_session_id');
     setActiveSession(null);
     setActiveJob(null);
     setSubmitError('');
@@ -149,9 +163,15 @@ export default function App() {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ session_id: sessionId, question }),
     });
-    const data = await res.json();
+    const text = await res.text();
+    let data = {};
+    try {
+      data = text ? JSON.parse(text) : {};
+    } catch (_) {
+      throw new Error(`Server returned invalid response (${res.status})`);
+    }
     if (!res.ok) {
-      throw new Error(data.detail || 'Chat request failed');
+      throw new Error(data.detail || `Chat request failed (${res.status})`);
     }
     setActiveSession((prev) =>
       prev && prev.session_id === sessionId
