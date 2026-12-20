@@ -12,8 +12,10 @@ export default function AudioChatView({ session, onSendMessage, onOpenNotes }) {
   }, [session?.chat_history?.length, pendingQuestion]);
 
   const handleSubmit = async (e) => {
-    e.preventDefault();
-    e.stopPropagation();
+    if (e) {
+      e.preventDefault();
+      e.stopPropagation();
+    }
     const trimmed = question.trim();
     if (!trimmed || sending || !session?.session_id) return;
     setQuestion('');
@@ -28,6 +30,14 @@ export default function AudioChatView({ session, onSendMessage, onOpenNotes }) {
     } finally {
       setPendingQuestion('');
       setSending(false);
+    }
+  };
+
+  const handleKeyDown = (e) => {
+    if (e.key === 'Enter' && !e.shiftKey) {
+      e.preventDefault();
+      e.stopPropagation();
+      handleSubmit();
     }
   };
 
@@ -145,27 +155,28 @@ export default function AudioChatView({ session, onSendMessage, onOpenNotes }) {
       )}
 
       {/* Chat Input */}
-      <form
-        onSubmit={handleSubmit}
+      <div
         className="rounded-lg bg-dark-surface-container theme-surface border border-dark-outline-variant p-3 flex items-center gap-3 shrink-0"
       >
         <input
           type="text"
           value={question}
           onChange={(e) => setQuestion(e.target.value)}
+          onKeyDown={handleKeyDown}
           disabled={sending}
           placeholder="Ask a question about the transcript…"
           className="flex-1 bg-transparent border-0 p-1 text-dark-on-surface placeholder:text-dark-outline font-body text-body-md focus:ring-0 focus:outline-none"
         />
         <button
-          type="submit"
+          type="button"
+          onClick={handleSubmit}
           disabled={sending || !question.trim()}
           aria-label="Send question"
           className="inline-flex items-center justify-center w-9 h-9 rounded bg-dark-primary text-dark-on-primary theme-accent-bg transition-colors duration-state-change disabled:opacity-40"
         >
           <span className="material-symbols-outlined text-[18px]">arrow_upward</span>
         </button>
-      </form>
+      </div>
     </div>
   );
 }

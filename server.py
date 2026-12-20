@@ -1,5 +1,6 @@
 """FastAPI backend for ConvoMind — Forest Workspace."""
 
+import json
 import os
 import re
 import shutil
@@ -32,6 +33,9 @@ from langchain_core.output_parsers import StrOutputParser  # noqa: E402
 
 UPLOAD_DIR = Path("uploads")
 UPLOAD_DIR.mkdir(parents=True, exist_ok=True)
+VECTOR_DB_DIR = Path("vector_db")
+VECTOR_DB_DIR.mkdir(parents=True, exist_ok=True)
+SESSIONS_FILE = VECTOR_DB_DIR / "sessions.json"
 
 app = FastAPI(title="ConvoMind API", version="1.0.0")
 
@@ -43,11 +47,37 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-# In-memory store for jobs and completed sessions
+# In-memory store for jobs and sessions (sessions persisted to disk)
 JOBS: Dict[str, Dict[str, Any]] = {}
 SESSIONS: Dict[str, Dict[str, Any]] = {}
 RAG_CHAINS: Dict[str, Any] = {}
 LOCK = threading.Lock()
+
+
+def _load_sessions_from_disk():
+    if not SESSIONS_FILE.exists():
+        return
+    try:
+        data = json.loads(SESSIONS_FILE.read_text(encoding="utf-8"))
+        if isinstance(data, dict):
+            with LOCK:
+                SESSIONS.update(data)
+    except Exception:
+        pass
+
+
+def _save_sessions_to_disk():
+    try:
+        with LOCK:
+            payload = json.dumps(SESSIONS, ensure_ascii=False)
+        tmp_path = SESSIONS_FILE.with_suffix(".json.tmp")
+        tmp_path.write_text(payload, encoding="utf-8")
+        os.replace(tmp_path, SESSIONS_FILE)
+    except Exception:
+        pass
+
+
+_load_sessions_from_disk()
 
 
 class ChatRequest(BaseModel):
@@ -167,6 +197,7 @@ def _run_analysis_job(job_id: str, source: str, language: str, source_label: str
             SESSIONS[session_id] = session_data
             JOBS[job_id]["status"] = "completed"
             JOBS[job_id]["result"] = session_data
+        _save_sessions_to_disk()
     except Exception as exc:
         with LOCK:
             if job_id in JOBS:
@@ -288,16 +319,20 @@ def chat_with_session(req: ChatRequest):
     if not session:
         raise HTTPException(status_code=404, detail="Session not found. Analyze a video or audio file first.")
 
-    if rag_chain is None:
-        rag_chain = load_rag_chain(collection_name=session["collection_name"])
-        with LOCK:
-            RAG_CHAINS[req.session_id] = rag_chain
+    try:
+        if rag_chain is None:
+            rag_chain = load_rag_chain(collection_name=session["collection_name"])
+            with LOCK:
+                RAG_CHAINS[req.session_id] = rag_chain
 
-    answer = ask_question(rag_chain, question)
+        answer = ask_question(rag_chain, question)
+    except Exception as exc:
+        raise HTTPException(status_code=500, detail=f"Chat failed: {exc}")
 
     with LOCK:
         session["chat_history"].append({"role": "user", "content": question})
         session["chat_history"].append({"role": "assistant", "content": answer})
+    _save_sessions_to_disk()
 
     return {"answer": answer, "chat_history": session["chat_history"]}
 
