@@ -1,7 +1,9 @@
 import os
+import requests
 from langchain_chroma import Chroma
-from langchain_text_splitters import RecursiveCharacterTextSplitter
 from langchain_core.documents import Document
+from langchain_core.embeddings import Embeddings
+from langchain_text_splitters import RecursiveCharacterTextSplitter
 
 CHROMA_DIR = "vector_db"
 COLLECTION_NAME = "meeting_transcript"
@@ -10,16 +12,46 @@ EMBEDDING_MODEL = "all-MiniLM-L6-v2"
 _embeddings = None
 
 
+class _MistralHTTPEmbeddings(Embeddings):
+    """Lightweight Mistral embeddings client via REST API (avoids HF tokenizer)."""
+
+    def __init__(self, api_key: str, model: str = "mistral-embed"):
+        self.api_key = api_key
+        self.model = model
+
+    def embed_documents(self, texts: list[str]) -> list[list[float]]:
+        if not texts:
+            return []
+        embeddings: list[list[float]] = []
+        batch_size = 32
+        for i in range(0, len(texts), batch_size):
+            batch = [t if t else " " for t in texts[i : i + batch_size]]
+            resp = requests.post(
+                "https://api.mistral.ai/v1/embeddings",
+                headers={
+                    "Authorization": f"Bearer {self.api_key}",
+                    "Content-Type": "application/json",
+                },
+                json={"model": self.model, "input": batch},
+                timeout=60,
+            )
+            resp.raise_for_status()
+            data = sorted(resp.json()["data"], key=lambda item: item["index"])
+            embeddings.extend(item["embedding"] for item in data)
+        return embeddings
+
+    def embed_query(self, text: str) -> list[float]:
+        return self.embed_documents([text])[0]
+
+
 def get_embeddings():
     global _embeddings
     if _embeddings is None:
         mistral_key = os.getenv("MISTRAL_API_KEY")
         if mistral_key:
-            from langchain_mistralai import MistralAIEmbeddings
-
-            _embeddings = MistralAIEmbeddings(
-                model=os.getenv("MISTRAL_EMBED_MODEL", "mistral-embed"),
+            _embeddings = _MistralHTTPEmbeddings(
                 api_key=mistral_key,
+                model=os.getenv("MISTRAL_EMBED_MODEL", "mistral-embed"),
             )
         else:
             from langchain_huggingface import HuggingFaceEmbeddings
