@@ -1,20 +1,933 @@
 <!DOCTYPE html>
 <html lang="en" class="dark">
-  <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>ConvoMind — Forest Workspace</title>
-    <link
-      href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600&family=Mulish:wght@600;700&family=Source+Code+Pro:wght@500&display=swap"
-      rel="stylesheet"
-    />
-    <link
-      href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=block"
-      rel="stylesheet"
-    />
-  </head>
-  <body class="bg-dark-surface text-dark-on-surface font-body antialiased">
-    <div id="root"></div>
-    <script type="module" src="/src/main.jsx"></script>
-  </body>
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ConvoMind — Forest Workspace</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'accent': '#34D399',
+        'dark-primary': '#5AF0B3',
+        'dark-on-primary': '#003825',
+        'dark-primary-container': '#34D399',
+        'dark-on-primary-container': '#00563B',
+        'dark-secondary': '#95D3BA',
+        'dark-on-secondary': '#003829',
+        'dark-secondary-container': '#0B513D',
+        'dark-on-secondary-container': '#83C2A9',
+        'dark-tertiary': '#FFCCAD',
+        'dark-on-tertiary': '#502400',
+        'dark-error': '#FFB4AB',
+        'dark-error-container': '#93000A',
+        'dark-background': '#06160F',
+        'dark-on-background': '#D4E7DB',
+        'dark-surface': '#06160F',
+        'dark-surface-dim': '#06160F',
+        'dark-surface-bright': '#2C3D34',
+        'dark-surface-container-lowest': '#03110A',
+        'dark-surface-container-low': '#0F1F17',
+        'dark-surface-container': '#13231B',
+        'dark-surface-container-high': '#1D2D25',
+        'dark-surface-container-highest': '#283830',
+        'dark-on-surface': '#D4E7DB',
+        'dark-surface-variant': '#3C4A42',
+        'dark-on-surface-variant': '#BBCAC0',
+        'dark-outline': '#85948B',
+        'dark-outline-variant': '#3C4A42',
+      },
+      borderRadius: {
+        'sm': '6px',
+        'DEFAULT': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '24px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+      },
+      fontFamily: {
+        'display': ['"Mulish"', 'sans-serif'],
+        'headline': ['"Mulish"', 'sans-serif'],
+        'title': ['"Mulish"', 'sans-serif'],
+        'body': ['"Instrument Sans"', 'sans-serif'],
+        'label': ['"Instrument Sans"', 'sans-serif'],
+      },
+      fontSize: {
+        'headline-md': ['24px', { lineHeight: '32px', letterSpacing: '-0.25px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', fontWeight: '400' }],
+        'body-sm': ['13px', { lineHeight: '18px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '500' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '500' }],
+        'label-sm': ['11px', { lineHeight: '16px', letterSpacing: '0.3px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '240ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+      },
+    },
+  },
+};
+  </script>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600&family=Mulish:wght@600;700&family=Source+Code+Pro:wght@500&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined {
+      display: inline-block;
+      width: 1em;
+      height: 1em;
+      line-height: 1 !important;
+      box-sizing: content-box;
+      overflow: hidden;
+      white-space: nowrap;
+      direction: ltr;
+      vertical-align: middle;
+    }
+
+    :root {
+      --cube-color: #5AF0B3;
+      --cube-color-soft: rgba(90, 240, 179, 0.22);
+      --cube-color-glow: rgba(90, 240, 179, 0.42);
+      --theme-accent: #5AF0B3;
+      --theme-on-accent: #003825;
+      --theme-bg: #06160F;
+      --theme-sidebar: #03110A;
+      --theme-surface: #13231B;
+      --theme-surface-high: #1D2D25;
+      --theme-border: rgba(90, 240, 179, 0.22);
+      --theme-secondary-bg: rgba(90, 240, 179, 0.16);
+      --theme-aura-strong: rgba(90, 240, 179, 0.16);
+      --theme-aura-mid: rgba(90, 240, 179, 0.08);
+      --theme-grid-line: rgba(90, 240, 179, 0.05);
+    }
+
+    .theme-bg { background-color: var(--theme-bg) !important; transition: background-color 280ms ease-out; }
+    .theme-sidebar { background-color: var(--theme-sidebar) !important; border-color: var(--theme-border) !important; transition: background-color 280ms ease-out, border-color 280ms ease-out; }
+    .theme-surface { background-color: var(--theme-surface) !important; border-color: var(--theme-border) !important; transition: background-color 280ms ease-out, border-color 280ms ease-out; }
+    .theme-surface-high { background-color: var(--theme-surface-high) !important; border-color: var(--theme-border) !important; transition: background-color 280ms ease-out, border-color 280ms ease-out; }
+    .theme-border { border-color: var(--theme-border) !important; transition: border-color 280ms ease-out; }
+    .theme-accent-text { color: var(--theme-accent) !important; transition: color 220ms ease-out; }
+    .theme-accent-bg { background-color: var(--theme-accent) !important; color: var(--theme-on-accent) !important; transition: background-color 220ms ease-out, color 220ms ease-out; }
+    .theme-nav-active { background-color: var(--theme-secondary-bg) !important; color: var(--theme-accent) !important; transition: background-color 220ms ease-out, color 220ms ease-out; }
+
+    .forest-aura {
+      background:
+        radial-gradient(ellipse 72% 52% at 50% 24%, var(--theme-aura-strong) 0%, var(--theme-aura-mid) 44%, transparent 76%),
+        radial-gradient(circle at 82% 88%, var(--theme-aura-mid) 0%, transparent 48%),
+        radial-gradient(circle at 18% 78%, var(--theme-aura-mid) 0%, transparent 48%);
+      transition: background 280ms ease-out;
+    }
+
+    .forest-grid {
+      background-image:
+        linear-gradient(to right, var(--theme-grid-line) 1px, transparent 1px),
+        linear-gradient(to bottom, var(--theme-grid-line) 1px, transparent 1px);
+      background-size: 48px 48px;
+      mask-image: radial-gradient(ellipse 75% 65% at 50% 35%, black 20%, transparent 80%);
+      -webkit-mask-image: radial-gradient(ellipse 75% 65% at 50% 35%, black 20%, transparent 80%);
+    }
+
+    .cube-stage {
+      perspective: 850px;
+      width: 148px;
+      height: 148px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: grab;
+      user-select: none;
+      touch-action: none;
+      position: relative;
+    }
+    .cube-stage:active { cursor: grabbing; }
+
+    .cube-ambient-halo {
+      position: absolute;
+      width: 176px;
+      height: 176px;
+      border-radius: 9999px;
+      background: radial-gradient(circle, var(--cube-color-glow) 0%, var(--cube-color-soft) 38%, transparent 72%);
+      filter: blur(18px);
+      pointer-events: none;
+      transition: background 250ms ease-out, transform 250ms ease-out;
+    }
+
+    .cube-3d {
+      width: 108px;
+      height: 108px;
+      position: relative;
+      transform-style: preserve-3d;
+      will-change: transform;
+    }
+
+    .cube-face {
+      position: absolute;
+      inset: 0;
+      width: 108px;
+      height: 108px;
+      background: linear-gradient(145deg, var(--theme-surface), var(--theme-sidebar));
+      border: 1.5px solid var(--cube-color);
+      box-shadow: inset 0 0 18px var(--cube-color-soft), 0 0 12px rgba(0, 0, 0, 0.45);
+      border-radius: 10px;
+      backface-visibility: visible;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: background 280ms ease-out, border-color 220ms ease-out, box-shadow 220ms ease-out;
+    }
+    .cube-face svg { width: 92px; height: 92px; display: block; }
+
+    .cube-face-front  { transform: rotateY(0deg) translateZ(54px); }
+    .cube-face-back   { transform: rotateY(180deg) translateZ(54px); }
+    .cube-face-right  { transform: rotateY(90deg) translateZ(54px); }
+    .cube-face-left   { transform: rotateY(-90deg) translateZ(54px); }
+    .cube-face-top    { transform: rotateX(90deg) translateZ(54px); }
+    .cube-face-bottom { transform: rotateX(-90deg) translateZ(54px); }
+
+    .cube-core {
+      position: absolute;
+      width: 44px;
+      height: 44px;
+      left: 32px;
+      top: 32px;
+      transform-style: preserve-3d;
+      pointer-events: none;
+    }
+    .cube-core-face {
+      position: absolute;
+      inset: 0;
+      border-radius: 6px;
+      background: var(--cube-color-soft);
+      border: 1px solid var(--cube-color);
+      box-shadow: 0 0 16px var(--cube-color-glow);
+      transition: background 220ms ease-out, border-color 220ms ease-out, box-shadow 220ms ease-out;
+    }
+    .core-front  { transform: rotateY(0deg) translateZ(22px); }
+    .core-back   { transform: rotateY(180deg) translateZ(22px); }
+    .core-right  { transform: rotateY(90deg) translateZ(22px); }
+    .core-left   { transform: rotateY(-90deg) translateZ(22px); }
+    .core-top    { transform: rotateX(90deg) translateZ(22px); }
+    .core-bottom { transform: rotateX(-90deg) translateZ(22px); }
+
+    .cube-stroke { stroke: var(--cube-color); transition: stroke 220ms ease-out; }
+    .cube-fill-soft { fill: var(--cube-color-soft); transition: fill 220ms ease-out; }
+    .cube-fill-solid { fill: var(--cube-color); transition: fill 220ms ease-out; }
+
+    .swatch-ring-active {
+      box-shadow: 0 0 0 2px var(--theme-bg), 0 0 0 3.5px var(--cube-color);
+    }
+
+    @keyframes pulseDot {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.45; transform: scale(0.9); }
+    }
+    .dot-active { background: var(--theme-accent); box-shadow: 0 0 10px var(--cube-color-glow); animation: pulseDot 1.2s infinite; }
+    .dot-done { background: var(--theme-accent); }
+    .dot-pending { background: rgba(133, 148, 139, 0.35); }
+
+    .notes-content { white-space: pre-wrap; line-height: 1.65; }
+
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: var(--theme-border); border-radius: 9999px; }
+
+    @media (prefers-reduced-motion: reduce) {
+      .cube-ambient-halo, .dot-active { transition: none; animation: none; }
+    }
+  </style>
+</head>
+<body class="bg-dark-surface text-dark-on-surface font-body antialiased">
+
+  <div class="flex min-h-screen w-full bg-dark-surface theme-bg">
+
+    <!-- Left Navigation Sidebar -->
+    <aside id="sidebar" class="w-60 shrink-0 bg-dark-surface-container-lowest theme-sidebar border-r border-dark-outline-variant flex flex-col justify-between p-gutter-md min-h-screen transition-all duration-surface-enter">
+      <div class="flex flex-col gap-5 overflow-hidden">
+        <!-- Brand Header -->
+        <div class="flex items-center justify-between gap-2 px-1">
+          <div class="flex items-center gap-2.5 sidebar-text">
+            <span class="w-2.5 h-2.5 rounded-full bg-dark-primary theme-accent-bg shadow-sm" aria-hidden="true"></span>
+            <span class="font-title text-title-md text-dark-on-surface tracking-tight">ConvoMind</span>
+          </div>
+          <button id="sidebar-collapse-btn" type="button" aria-label="Toggle sidebar" class="inline-flex items-center justify-center w-8 h-8 rounded border border-dark-outline-variant bg-dark-surface-container-low theme-surface text-dark-on-surface-variant hover:text-dark-primary transition-colors duration-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-dark-primary">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">dock_to_left</span>
+          </button>
+        </div>
+
+        <!-- New Analysis Button -->
+        <button id="new-analysis-btn" type="button" class="w-full inline-flex items-center justify-start gap-2.5 px-3.5 py-2.5 rounded bg-dark-surface-container-high theme-surface-high border border-dark-outline-variant text-dark-on-surface font-label text-label-lg transition-colors duration-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-dark-primary">
+          <span class="material-symbols-outlined text-[18px] text-dark-primary theme-accent-text shrink-0" aria-hidden="true">add</span>
+          <span class="sidebar-text whitespace-nowrap">New analysis</span>
+        </button>
+
+        <!-- Workspace Navigation -->
+        <nav aria-label="Workspace tools" class="flex flex-col gap-1.5">
+          <span class="sidebar-text px-2 pb-1 font-label text-label-md text-dark-outline">Workspace</span>
+
+          <button type="button" data-nav-item="audio-chat" class="nav-item theme-nav-active w-full flex items-center gap-2.5 px-2.5 py-2 rounded font-label text-label-lg transition-colors duration-state-change text-left">
+            <span class="material-symbols-outlined text-[18px] shrink-0" aria-hidden="true">chat_bubble_outline</span>
+            <span class="sidebar-text whitespace-nowrap">Audio chat</span>
+          </button>
+
+          <button type="button" data-nav-item="brief-notes" class="nav-item w-full flex items-center gap-2.5 px-2.5 py-2 rounded text-dark-on-surface-variant hover:bg-dark-surface-container hover:text-dark-on-surface font-label text-label-lg transition-colors duration-state-change text-left">
+            <span class="material-symbols-outlined text-[18px] shrink-0" aria-hidden="true">description</span>
+            <span class="sidebar-text whitespace-nowrap">Brief &amp; notes</span>
+          </button>
+        </nav>
+
+        <!-- Recordings Section -->
+        <div class="sidebar-text flex flex-col gap-2 pt-2 border-t border-dark-outline-variant/60 theme-border">
+          <span class="px-2 font-label text-label-md text-dark-outline">Recordings</span>
+          <p id="recordings-empty" class="px-2 font-body text-body-sm text-dark-outline">No recordings yet</p>
+          <div id="recordings-list" class="flex flex-col gap-1 max-h-64 overflow-y-auto pr-1"></div>
+        </div>
+      </div>
+
+      <!-- Bottom Engine Status -->
+      <div class="pt-4 sidebar-text">
+        <div class="flex items-center gap-2.5 px-3 py-2.5 rounded-md bg-dark-surface-container theme-surface border border-dark-outline-variant">
+          <span class="material-symbols-outlined text-[18px] text-dark-primary theme-accent-text shrink-0" aria-hidden="true" style="font-variation-settings: 'FILL' 1;">check_circle</span>
+          <span class="font-label text-label-md text-dark-on-surface whitespace-nowrap">Groq ready</span>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main Workspace Area -->
+    <main class="flex-1 min-h-screen bg-dark-surface theme-bg forest-aura relative flex flex-col">
+      <!-- Subtle Botanical Grid Backdrop -->
+      <div class="forest-grid absolute inset-0 pointer-events-none" aria-hidden="true"></div>
+
+      <!-- Top Bar -->
+      <header class="relative z-10 flex items-center justify-between px-6 py-4">
+        <!-- Single Hindi + English Toggle Button -->
+        <button id="lang-toggle-btn" type="button" class="inline-flex items-center gap-2 px-3.5 py-2 rounded bg-dark-surface-container theme-surface border border-dark-outline-variant text-dark-on-surface font-label text-label-lg hover:border-dark-primary transition-colors duration-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-dark-primary" title="Click to switch between Hindi + English auto-detect and English only">
+          <span class="material-symbols-outlined text-[18px] text-dark-primary theme-accent-text" aria-hidden="true">translate</span>
+          <span id="lang-label">Hindi + English (Auto)</span>
+        </button>
+
+        <div id="active-session-badge" class="hidden items-center gap-2 px-3 py-1.5 rounded-full bg-dark-surface-container theme-surface border border-dark-outline-variant max-w-md">
+          <span class="w-2 h-2 rounded-full bg-dark-primary theme-accent-bg shrink-0"></span>
+          <span id="active-session-title" class="font-label text-label-md text-dark-on-surface truncate"></span>
+        </div>
+      </header>
+
+      <!-- VIEW 1: Hero / New Analysis -->
+      <section id="view-hero" class="relative z-10 flex-1 flex flex-col items-center justify-center px-6 pb-12 pt-2">
+        <div class="w-full max-w-2xl flex flex-col items-center gap-6">
+
+          <!-- Interactive 3D Holocron Cube + Theme Color Controls -->
+          <div class="flex flex-col items-center gap-3">
+            <div id="cube-stage" class="cube-stage" title="Drag to rotate 3D cube">
+              <div class="cube-ambient-halo" aria-hidden="true"></div>
+              <div id="cube-3d" class="cube-3d">
+                <div class="cube-core" aria-hidden="true">
+                  <div class="cube-core-face core-front"></div>
+                  <div class="cube-core-face core-back"></div>
+                  <div class="cube-core-face core-right"></div>
+                  <div class="cube-core-face core-left"></div>
+                  <div class="cube-core-face core-top"></div>
+                  <div class="cube-core-face core-bottom"></div>
+                </div>
+                <div class="cube-face cube-face-front"></div>
+                <div class="cube-face cube-face-back"></div>
+                <div class="cube-face cube-face-right"></div>
+                <div class="cube-face cube-face-left"></div>
+                <div class="cube-face cube-face-top"></div>
+                <div class="cube-face cube-face-bottom"></div>
+              </div>
+            </div>
+
+            <!-- Full-Screen Theme Color Switcher Bar -->
+            <div class="inline-flex flex-wrap items-center justify-center gap-2 px-3.5 py-2 rounded-full bg-dark-surface-container theme-surface border border-dark-outline-variant" role="group" aria-label="Workspace theme color">
+              <span class="font-label text-label-sm text-dark-on-surface-variant pr-1">Theme color</span>
+              <button type="button" class="cube-swatch w-4 h-4 rounded-full swatch-ring-active transition-transform duration-state-change hover:scale-110" style="background-color: #5AF0B3;" data-color="#5AF0B3" aria-label="Mint Emerald"></button>
+              <button type="button" class="cube-swatch w-4 h-4 rounded-full transition-transform duration-state-change hover:scale-110" style="background-color: #A3E635;" data-color="#A3E635" aria-label="Cyber Lime"></button>
+              <button type="button" class="cube-swatch w-4 h-4 rounded-full transition-transform duration-state-change hover:scale-110" style="background-color: #2DD4BF;" data-color="#2DD4BF" aria-label="Teal Pulse"></button>
+              <button type="button" class="cube-swatch w-4 h-4 rounded-full transition-transform duration-state-change hover:scale-110" style="background-color: #38BDF8;" data-color="#38BDF8" aria-label="Cobalt Ice"></button>
+              <button type="button" class="cube-swatch w-4 h-4 rounded-full transition-transform duration-state-change hover:scale-110" style="background-color: #A78BFA;" data-color="#A78BFA" aria-label="Electric Violet"></button>
+              <button type="button" class="cube-swatch w-4 h-4 rounded-full transition-transform duration-state-change hover:scale-110" style="background-color: #F59E0B;" data-color="#F59E0B" aria-label="Holocron Gold"></button>
+              <button type="button" class="cube-swatch w-4 h-4 rounded-full transition-transform duration-state-change hover:scale-110" style="background-color: #FB7185;" data-color="#FB7185" aria-label="Crimson Core"></button>
+              <button type="button" class="cube-swatch w-4 h-4 rounded-full transition-transform duration-state-change hover:scale-110" style="background-color: #F8FAFC;" data-color="#F8FAFC" aria-label="Pure Pearl"></button>
+              <span class="h-3.5 w-px bg-dark-outline-variant mx-0.5" aria-hidden="true"></span>
+              <label class="relative inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full border border-dark-outline-variant bg-dark-surface-container-high theme-surface-high cursor-pointer" title="Pick any custom theme color">
+                <span class="material-symbols-outlined text-[13px] text-dark-primary theme-accent-text" aria-hidden="true">palette</span>
+                <span id="cube-color-readout" class="font-label text-label-sm text-dark-on-surface">#5AF0B3</span>
+                <input id="custom-cube-color" type="color" value="#5AF0B3" class="sr-only" aria-label="Custom theme color">
+              </label>
+            </div>
+          </div>
+
+          <!-- Primary Media Input Composer -->
+          <div class="w-full rounded-lg bg-dark-surface-container theme-surface border border-dark-outline-variant p-4 flex flex-col gap-4 transition-colors duration-state-change">
+            <input id="media-url-input" type="text" placeholder="Paste a YouTube URL or attach a local file" aria-label="Paste a YouTube URL or attach a local file" class="w-full bg-transparent border-0 p-0 text-dark-on-surface placeholder:text-dark-outline font-body text-body-md focus:ring-0 focus:outline-none">
+            <div class="flex items-center justify-between gap-3">
+              <div class="flex items-center gap-2 min-w-0">
+                <label class="inline-flex items-center gap-2 px-3 py-1.5 rounded bg-dark-surface-container-high theme-surface-high border border-dark-outline-variant text-dark-on-surface-variant hover:text-dark-on-surface font-label text-label-md cursor-pointer transition-colors duration-state-change max-w-xs">
+                  <span class="material-symbols-outlined text-[16px] text-dark-primary theme-accent-text shrink-0" aria-hidden="true">attach_file</span>
+                  <span id="attach-label" class="truncate">Attach MP4 or audio</span>
+                  <input id="media-file-input" type="file" accept="audio/*,video/*,.mp4,.mkv,.mov,.avi,.webm,.wav,.mp3,.m4a,.ogg,.flac,.aac" class="sr-only">
+                </label>
+                <button id="clear-file-btn" type="button" class="hidden w-7 h-7 items-center justify-center rounded border border-dark-outline-variant text-dark-on-surface-variant hover:text-dark-on-surface" title="Remove attached file">
+                  <span class="material-symbols-outlined text-[15px]">close</span>
+                </button>
+              </div>
+
+              <button id="analyze-submit-btn" type="button" aria-label="Analyze media" class="inline-flex items-center justify-center w-9 h-9 rounded bg-dark-primary text-dark-on-primary theme-accent-bg transition-colors duration-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-dark-primary disabled:opacity-50">
+                <span class="material-symbols-outlined text-[18px]" aria-hidden="true">arrow_upward</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Error Banner -->
+          <div id="hero-error" class="hidden w-full rounded-md border border-dark-error/40 bg-dark-error-container/30 px-4 py-3 text-body-sm text-dark-error"></div>
+
+          <!-- Live Pipeline Progress Card -->
+          <div id="progress-panel" class="hidden w-full rounded-md bg-dark-surface-container theme-surface border border-dark-outline-variant p-5 flex-col gap-3">
+            <div class="flex items-center justify-between">
+              <span class="font-title text-title-md text-dark-on-surface">Analyzing meeting…</span>
+              <span id="progress-status-label" class="font-label text-label-md theme-accent-text">Running</span>
+            </div>
+            <div class="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
+              <div class="flex items-center gap-2 text-body-sm"><span id="dot-audio" class="w-2.5 h-2.5 rounded-full dot-pending"></span><span>Audio</span></div>
+              <div class="flex items-center gap-2 text-body-sm"><span id="dot-transcript" class="w-2.5 h-2.5 rounded-full dot-pending"></span><span>Transcription</span></div>
+              <div class="flex items-center gap-2 text-body-sm"><span id="dot-title" class="w-2.5 h-2.5 rounded-full dot-pending"></span><span>Title</span></div>
+              <div class="flex items-center gap-2 text-body-sm"><span id="dot-summary" class="w-2.5 h-2.5 rounded-full dot-pending"></span><span>Summary</span></div>
+              <div class="flex items-center gap-2 text-body-sm"><span id="dot-extract" class="w-2.5 h-2.5 rounded-full dot-pending"></span><span>Extraction</span></div>
+              <div class="flex items-center gap-2 text-body-sm"><span id="dot-rag" class="w-2.5 h-2.5 rounded-full dot-pending"></span><span>RAG index</span></div>
+            </div>
+          </div>
+
+          <!-- 3 Capability Cards -->
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-4 w-full items-stretch">
+            <article class="h-full p-5 rounded-md bg-dark-surface-container theme-surface border border-dark-outline-variant flex flex-col gap-3">
+              <header><span class="material-symbols-outlined text-[18px] text-dark-primary theme-accent-text" aria-hidden="true">smart_display</span></header>
+              <div class="flex flex-col gap-1.5">
+                <h3 class="font-title text-title-md text-dark-on-surface">YouTube links</h3>
+                <p class="font-body text-body-sm text-dark-on-surface-variant">Extract audio from any YouTube URL, generate notes, and ask follow-up questions.</p>
+              </div>
+            </article>
+
+            <article class="h-full p-5 rounded-md bg-dark-surface-container theme-surface border border-dark-outline-variant flex flex-col gap-3">
+              <header><span class="material-symbols-outlined text-[18px] text-dark-primary theme-accent-text" aria-hidden="true">mic</span></header>
+              <div class="flex flex-col gap-1.5">
+                <h3 class="font-title text-title-md text-dark-on-surface">Meetings &amp; audio</h3>
+                <p class="font-body text-body-sm text-dark-on-surface-variant">Import MP4, MP3, M4A, or WAV files in English or Hindi / Hinglish.</p>
+              </div>
+            </article>
+
+            <article class="h-full p-5 rounded-md bg-dark-surface-container theme-surface border border-dark-outline-variant flex flex-col gap-3">
+              <header><span class="material-symbols-outlined text-[18px] text-dark-primary theme-accent-text" aria-hidden="true">auto_fix_high</span></header>
+              <div class="flex flex-col gap-1.5">
+                <h3 class="font-title text-title-md text-dark-on-surface">Transcript unslop</h3>
+                <p class="font-body text-body-sm text-dark-on-surface-variant">Strip AI phrasing and filler from your generated notes before sharing.</p>
+              </div>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      <!-- VIEW 2: Audio Chat -->
+      <section id="view-chat" class="hidden relative z-10 flex-1 flex-col px-6 pb-6 pt-1 max-w-4xl w-full mx-auto gap-4">
+        <div id="chat-messages" class="flex-1 overflow-y-auto flex flex-col gap-4 p-4 rounded-lg bg-dark-surface-container theme-surface border border-dark-outline-variant min-h-[380px] max-h-[65vh]">
+          <div class="m-auto text-center text-dark-on-surface-variant flex flex-col items-center gap-2">
+            <span class="material-symbols-outlined text-[32px] theme-accent-text">forum</span>
+            <p class="text-body-md">Ask anything about this meeting transcript.</p>
+          </div>
+        </div>
+
+        <div class="w-full rounded-lg bg-dark-surface-container theme-surface border border-dark-outline-variant p-3 flex items-center gap-3">
+          <input id="chat-input" type="text" placeholder="Ask a question about the meeting…" class="flex-1 bg-transparent border-0 p-1 text-dark-on-surface placeholder:text-dark-outline font-body text-body-md focus:ring-0 focus:outline-none">
+          <button id="chat-send-btn" type="button" aria-label="Send message" class="inline-flex items-center justify-center w-9 h-9 rounded bg-dark-primary text-dark-on-primary theme-accent-bg disabled:opacity-50">
+            <span class="material-symbols-outlined text-[18px]">send</span>
+          </button>
+        </div>
+      </section>
+
+      <!-- VIEW 3: Brief & Notes -->
+      <section id="view-notes" class="hidden relative z-10 flex-1 flex-col px-6 pb-10 pt-1 max-w-5xl w-full mx-auto gap-4">
+        <div class="rounded-lg bg-dark-surface-container theme-surface border border-dark-outline-variant p-5 flex items-center justify-between gap-4 flex-wrap">
+          <div>
+            <span class="font-label text-label-sm theme-accent-text uppercase tracking-wider">Session title</span>
+            <h1 id="notes-title" class="font-headline text-headline-md text-dark-on-surface mt-1"></h1>
+          </div>
+          <button id="unslop-btn" type="button" class="inline-flex items-center gap-2 px-3.5 py-2 rounded bg-dark-surface-container-high theme-surface-high border border-dark-outline-variant text-dark-on-surface font-label text-label-md hover:border-dark-primary">
+            <span class="material-symbols-outlined text-[16px] theme-accent-text">auto_fix_high</span>
+            <span>Unslop summary</span>
+          </button>
+        </div>
+
+        <div class="rounded-lg bg-dark-surface-container theme-surface border border-dark-outline-variant p-5">
+          <h2 class="font-label text-label-md theme-accent-text uppercase tracking-wider mb-2">Summary</h2>
+          <div id="notes-summary" class="font-body text-body-md text-dark-on-surface notes-content"></div>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <div class="rounded-lg bg-dark-surface-container theme-surface border border-dark-outline-variant p-5">
+            <h2 class="font-label text-label-md theme-accent-text uppercase tracking-wider mb-2">Action items</h2>
+            <div id="notes-actions" class="font-body text-body-sm text-dark-on-surface notes-content"></div>
+          </div>
+          <div class="rounded-lg bg-dark-surface-container theme-surface border border-dark-outline-variant p-5">
+            <h2 class="font-label text-label-md theme-accent-text uppercase tracking-wider mb-2">Key decisions</h2>
+            <div id="notes-decisions" class="font-body text-body-sm text-dark-on-surface notes-content"></div>
+          </div>
+          <div class="rounded-lg bg-dark-surface-container theme-surface border border-dark-outline-variant p-5">
+            <h2 class="font-label text-label-md theme-accent-text uppercase tracking-wider mb-2">Open questions</h2>
+            <div id="notes-questions" class="font-body text-body-sm text-dark-on-surface notes-content"></div>
+          </div>
+        </div>
+
+        <details class="rounded-lg bg-dark-surface-container theme-surface border border-dark-outline-variant p-5">
+          <summary class="cursor-pointer font-label text-label-md theme-accent-text uppercase tracking-wider">Full transcript</summary>
+          <div id="notes-transcript" class="mt-3 font-body text-body-sm text-dark-on-surface-variant notes-content max-h-96 overflow-y-auto pr-2"></div>
+        </details>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    (function () {
+      // ── 1. 3D Holocron Cube ────────────────────────────────────────────────
+      var faceSvg = [
+        '<svg viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg">',
+        '  <rect x="6" y="6" width="88" height="88" rx="8" class="cube-stroke" stroke-width="1.5" stroke-opacity="0.75"/>',
+        '  <path d="M6 22 H22 V6 M78 6 V22 H94 M6 78 H22 V94 M78 94 V78 H94" class="cube-stroke" stroke-width="1.5" stroke-opacity="0.9"/>',
+        '  <polygon points="50,12 88,50 50,88 12,50" class="cube-fill-soft cube-stroke" stroke-width="1.5"/>',
+        '  <polygon points="50,22 78,50 50,78 22,50" class="cube-stroke" stroke-width="1.2" stroke-opacity="0.85"/>',
+        '  <circle cx="50" cy="50" r="19" class="cube-stroke" stroke-width="1.5"/>',
+        '  <circle cx="50" cy="50" r="11" class="cube-fill-soft cube-stroke" stroke-width="1.2"/>',
+        '  <circle cx="50" cy="50" r="4" class="cube-fill-solid"/>',
+        '</svg>'
+      ].join('');
+      document.querySelectorAll('.cube-face').forEach(function (face) { face.innerHTML = faceSvg; });
+
+      var cubeEl = document.getElementById('cube-3d');
+      var stageEl = document.getElementById('cube-stage');
+      var rotX = -22, rotY = 34, velX = 0.14, velY = 0.38, isDragging = false, lastX = 0, lastY = 0;
+      var prefersReduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+      function applyTransform() {
+        cubeEl.style.transform = 'rotateX(' + rotX.toFixed(2) + 'deg) rotateY(' + rotY.toFixed(2) + 'deg)';
+      }
+      function tick() {
+        if (!isDragging && !prefersReduced) {
+          rotX += velX; rotY += velY;
+          velX += (0.12 - velX) * 0.02;
+          velY += (0.36 - velY) * 0.02;
+        }
+        applyTransform();
+        requestAnimationFrame(tick);
+      }
+      stageEl.addEventListener('pointerdown', function (e) {
+        isDragging = true; lastX = e.clientX; lastY = e.clientY;
+        if (stageEl.setPointerCapture) stageEl.setPointerCapture(e.pointerId);
+      });
+      stageEl.addEventListener('pointermove', function (e) {
+        if (!isDragging) return;
+        var dx = e.clientX - lastX, dy = e.clientY - lastY;
+        rotY += dx * 0.65; rotX -= dy * 0.65;
+        velY = dx * 0.25; velX = -dy * 0.25;
+        lastX = e.clientX; lastY = e.clientY;
+        applyTransform();
+      });
+      function endDrag(e) {
+        if (!isDragging) return;
+        isDragging = false;
+        if (stageEl.releasePointerCapture && e.pointerId !== undefined) {
+          try { stageEl.releasePointerCapture(e.pointerId); } catch (_) {}
+        }
+      }
+      stageEl.addEventListener('pointerup', endDrag);
+      stageEl.addEventListener('pointercancel', endDrag);
+      applyTransform();
+      requestAnimationFrame(tick);
+
+      // ── 2. Full-Screen Theme Color Switcher ────────────────────────────────
+      function parseHex(hex) {
+        var clean = hex.replace('#', '');
+        if (clean.length === 3) clean = clean[0] + clean[0] + clean[1] + clean[1] + clean[2] + clean[2];
+        var num = parseInt(clean, 16);
+        return { r: (num >> 16) & 255, g: (num >> 8) & 255, b: num & 255 };
+      }
+      function hexToRgba(hex, alpha) {
+        var c = parseHex(hex);
+        return 'rgba(' + c.r + ', ' + c.g + ', ' + c.b + ', ' + alpha + ')';
+      }
+      function mixDark(baseRgb, accentRgb, weight) {
+        return 'rgb(' +
+          Math.round(baseRgb[0] * (1 - weight) + accentRgb.r * weight) + ', ' +
+          Math.round(baseRgb[1] * (1 - weight) + accentRgb.g * weight) + ', ' +
+          Math.round(baseRgb[2] * (1 - weight) + accentRgb.b * weight) + ')';
+      }
+      function getContrastInk(rgb) {
+        var lum = (0.299 * rgb.r + 0.587 * rgb.g + 0.114 * rgb.b) / 255;
+        return lum > 0.55 ? '#07100C' : '#FFFFFF';
+      }
+      function setCubeColor(hex) {
+        var root = document.documentElement;
+        var upper = hex.toUpperCase();
+        var rgb = parseHex(upper);
+        root.style.setProperty('--cube-color', upper);
+        root.style.setProperty('--cube-color-soft', hexToRgba(upper, 0.22));
+        root.style.setProperty('--cube-color-glow', hexToRgba(upper, 0.45));
+        root.style.setProperty('--theme-accent', upper);
+        root.style.setProperty('--theme-on-accent', getContrastInk(rgb));
+        root.style.setProperty('--theme-bg', mixDark([6, 12, 10], rgb, 0.065));
+        root.style.setProperty('--theme-sidebar', mixDark([3, 8, 6], rgb, 0.045));
+        root.style.setProperty('--theme-surface', mixDark([12, 20, 17], rgb, 0.09));
+        root.style.setProperty('--theme-surface-high', mixDark([18, 28, 24], rgb, 0.12));
+        root.style.setProperty('--theme-border', hexToRgba(upper, 0.22));
+        root.style.setProperty('--theme-secondary-bg', hexToRgba(upper, 0.16));
+        root.style.setProperty('--theme-aura-strong', hexToRgba(upper, 0.16));
+        root.style.setProperty('--theme-aura-mid', hexToRgba(upper, 0.08));
+        root.style.setProperty('--theme-grid-line', hexToRgba(upper, 0.05));
+        document.getElementById('cube-color-readout').textContent = upper;
+      }
+      var swatches = document.querySelectorAll('.cube-swatch');
+      swatches.forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          swatches.forEach(function (s) { s.classList.remove('swatch-ring-active'); });
+          btn.classList.add('swatch-ring-active');
+          var color = btn.getAttribute('data-color');
+          setCubeColor(color);
+          document.getElementById('custom-cube-color').value = color;
+        });
+      });
+      document.getElementById('custom-cube-color').addEventListener('input', function (e) {
+        swatches.forEach(function (s) { s.classList.remove('swatch-ring-active'); });
+        setCubeColor(e.target.value);
+      });
+
+      // ── 3. App State & Navigation ──────────────────────────────────────────
+      var currentLanguage = 'hinglish';
+      var currentSession = null;
+      var pollTimer = null;
+
+      var sidebar = document.getElementById('sidebar');
+      var viewHero = document.getElementById('view-hero');
+      var viewChat = document.getElementById('view-chat');
+      var viewNotes = document.getElementById('view-notes');
+      var navItems = document.querySelectorAll('.nav-item');
+
+      function setActiveNav(key) {
+        navItems.forEach(function (n) {
+          var active = n.getAttribute('data-nav-item') === key;
+          n.classList.toggle('theme-nav-active', active);
+          n.classList.toggle('text-dark-on-surface-variant', !active);
+        });
+      }
+
+      function showView(view) {
+        viewHero.classList.toggle('hidden', view !== 'hero');
+        viewHero.classList.toggle('flex', view === 'hero');
+        viewChat.classList.toggle('hidden', view !== 'chat');
+        viewChat.classList.toggle('flex', view === 'chat');
+        viewNotes.classList.toggle('hidden', view !== 'notes');
+        viewNotes.classList.toggle('flex', view === 'notes');
+        if (view === 'chat') setActiveNav('audio-chat');
+        else if (view === 'notes') setActiveNav('brief-notes');
+        else setActiveNav('');
+      }
+
+      document.getElementById('sidebar-collapse-btn').addEventListener('click', function () {
+        var collapsed = sidebar.classList.toggle('w-16');
+        sidebar.classList.toggle('w-60', !collapsed);
+        document.querySelectorAll('.sidebar-text').forEach(function (el) {
+          el.classList.toggle('hidden', collapsed);
+        });
+      });
+
+      document.getElementById('new-analysis-btn').addEventListener('click', function () {
+        showView('hero');
+      });
+
+      navItems.forEach(function (item) {
+        item.addEventListener('click', function () {
+          var key = item.getAttribute('data-nav-item');
+          if (!currentSession) {
+            showView('hero');
+            return;
+          }
+          showView(key === 'brief-notes' ? 'notes' : 'chat');
+        });
+      });
+
+      // Single Hindi + English toggle button
+      var langToggleBtn = document.getElementById('lang-toggle-btn');
+      var langLabel = document.getElementById('lang-label');
+      langToggleBtn.addEventListener('click', function () {
+        currentLanguage = currentLanguage === 'hinglish' ? 'english' : 'hinglish';
+        langLabel.textContent = currentLanguage === 'hinglish'
+          ? 'Hindi + English (Auto)'
+          : 'English only';
+      });
+
+      // File upload controls
+      var fileInput = document.getElementById('media-file-input');
+      var attachLabel = document.getElementById('attach-label');
+      var clearFileBtn = document.getElementById('clear-file-btn');
+
+      fileInput.addEventListener('change', function (e) {
+        var file = e.target.files && e.target.files[0];
+        if (file) {
+          attachLabel.textContent = file.name;
+          clearFileBtn.classList.remove('hidden');
+          clearFileBtn.classList.add('inline-flex');
+        }
+      });
+
+      clearFileBtn.addEventListener('click', function () {
+        fileInput.value = '';
+        attachLabel.textContent = 'Attach MP4 or audio';
+        clearFileBtn.classList.add('hidden');
+        clearFileBtn.classList.remove('inline-flex');
+      });
+
+      // ── 4. Sessions & Rendering ────────────────────────────────────────────
+      function escapeHtml(str) {
+        return String(str || '')
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;');
+      }
+
+      function renderChatMessages() {
+        var box = document.getElementById('chat-messages');
+        var hist = (currentSession && currentSession.chat_history) || [];
+        if (!hist.length) {
+          box.innerHTML =
+            '<div class="m-auto text-center text-dark-on-surface-variant flex flex-col items-center gap-2">' +
+            '  <span class="material-symbols-outlined text-[32px] theme-accent-text">forum</span>' +
+            '  <p class="text-body-md">Ask anything about this meeting transcript.</p>' +
+            '</div>';
+          return;
+        }
+        box.innerHTML = hist.map(function (m) {
+          var isUser = m.role === 'user';
+          return (
+            '<div class="flex flex-col ' + (isUser ? 'items-end' : 'items-start') + ' gap-1">' +
+            '  <span class="font-label text-label-sm ' + (isUser ? 'theme-accent-text' : 'text-dark-outline') + '">' +
+            (isUser ? 'You' : 'ConvoMind') + '</span>' +
+            '  <div class="max-w-[85%] px-4 py-2.5 rounded-md border text-body-md notes-content ' +
+            (isUser
+              ? 'theme-surface-high border-dark-outline-variant text-dark-on-surface'
+              : 'bg-dark-surface-container-low border-dark-outline-variant/70 text-dark-on-surface') + '">' +
+            escapeHtml(m.content) + '</div></div>'
+          );
+        }).join('');
+        box.scrollTop = box.scrollHeight;
+      }
+
+      function loadSessionIntoUI(session, targetView) {
+        currentSession = session;
+        document.getElementById('active-session-badge').classList.remove('hidden');
+        document.getElementById('active-session-badge').classList.add('flex');
+        document.getElementById('active-session-title').textContent = session.title || 'Untitled meeting';
+
+        document.getElementById('notes-title').textContent = session.title || 'Untitled meeting';
+        document.getElementById('notes-summary').textContent = session.summary || '';
+        document.getElementById('notes-actions').textContent = session.action_items || '';
+        document.getElementById('notes-decisions').textContent = session.key_decisions || '';
+        document.getElementById('notes-questions').textContent = session.open_questions || '';
+        document.getElementById('notes-transcript').textContent = session.transcript || '';
+
+        renderChatMessages();
+        showView(targetView || 'notes');
+      }
+
+      async function refreshRecordings() {
+        try {
+          var res = await fetch('/api/sessions');
+          if (!res.ok) return;
+          var data = await res.json();
+          var list = document.getElementById('recordings-list');
+          var empty = document.getElementById('recordings-empty');
+          if (!data.sessions || !data.sessions.length) {
+            empty.classList.remove('hidden');
+            list.innerHTML = '';
+            return;
+          }
+          empty.classList.add('hidden');
+          list.innerHTML = data.sessions.map(function (s) {
+            return (
+              '<button type="button" data-session-id="' + s.session_id + '" ' +
+              'class="rec-btn w-full text-left px-2.5 py-2 rounded hover:bg-dark-surface-container text-body-sm text-dark-on-surface-variant hover:text-dark-on-surface truncate transition-colors">' +
+              escapeHtml(s.title) + '</button>'
+            );
+          }).join('');
+          list.querySelectorAll('.rec-btn').forEach(function (btn) {
+            btn.addEventListener('click', async function () {
+              var id = btn.getAttribute('data-session-id');
+              var r = await fetch('/api/sessions/' + id);
+              if (r.ok) loadSessionIntoUI(await r.json(), 'notes');
+            });
+          });
+        } catch (_) {}
+      }
+
+      // ── 5. Analyze Pipeline ────────────────────────────────────────────────
+      var heroError = document.getElementById('hero-error');
+      var progressPanel = document.getElementById('progress-panel');
+      var submitBtn = document.getElementById('analyze-submit-btn');
+
+      function updateDots(steps) {
+        ['audio', 'transcript', 'title', 'summary', 'extract', 'rag'].forEach(function (k) {
+          var el = document.getElementById('dot-' + k);
+          if (!el) return;
+          el.classList.remove('dot-pending', 'dot-active', 'dot-done');
+          el.classList.add('dot-' + (steps[k] || 'pending'));
+        });
+      }
+
+      async function startAnalysis() {
+        var url = document.getElementById('media-url-input').value.trim();
+        var file = fileInput.files && fileInput.files[0];
+
+        heroError.classList.add('hidden');
+        if (!url && !file) {
+          heroError.textContent = 'Paste a YouTube URL or attach a meeting video/audio file first.';
+          heroError.classList.remove('hidden');
+          return;
+        }
+
+        var fd = new FormData();
+        fd.append('url', url);
+        fd.append('language', currentLanguage);
+        if (file) fd.append('file', file);
+
+        submitBtn.disabled = true;
+        progressPanel.classList.remove('hidden');
+        progressPanel.classList.add('flex');
+        document.getElementById('progress-status-label').textContent = 'Running';
+        updateDots({});
+
+        try {
+          var res = await fetch('/api/analyze', { method: 'POST', body: fd });
+          var data = await res.json();
+          if (!res.ok) throw new Error(data.detail || 'Failed to start analysis.');
+
+          if (pollTimer) clearInterval(pollTimer);
+          pollTimer = setInterval(async function () {
+            try {
+              var jr = await fetch('/api/jobs/' + data.job_id);
+              var job = await jr.json();
+              updateDots(job.steps || {});
+              if (job.status === 'done') {
+                clearInterval(pollTimer);
+                submitBtn.disabled = false;
+                document.getElementById('progress-status-label').textContent = 'Done';
+                await refreshRecordings();
+                loadSessionIntoUI(job.result, 'notes');
+              } else if (job.status === 'error') {
+                clearInterval(pollTimer);
+                submitBtn.disabled = false;
+                document.getElementById('progress-status-label').textContent = 'Error';
+                heroError.textContent = job.error || 'Analysis failed.';
+                heroError.classList.remove('hidden');
+              }
+            } catch (e) {
+              clearInterval(pollTimer);
+              submitBtn.disabled = false;
+              heroError.textContent = String(e);
+              heroError.classList.remove('hidden');
+            }
+          }, 1200);
+        } catch (err) {
+          submitBtn.disabled = false;
+          progressPanel.classList.add('hidden');
+          heroError.textContent = String(err.message || err);
+          heroError.classList.remove('hidden');
+        }
+      }
+
+      submitBtn.addEventListener('click', startAnalysis);
+      document.getElementById('media-url-input').addEventListener('keydown', function (e) {
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          startAnalysis();
+        }
+      });
+
+      // ── 6. RAG Audio Chat ──────────────────────────────────────────────────
+      var chatInput = document.getElementById('chat-input');
+      var chatSendBtn = document.getElementById('chat-send-btn');
+
+      async function sendChat() {
+        var q = chatInput.value.trim();
+        if (!q || !currentSession) return;
+
+        chatInput.value = '';
+        chatSendBtn.disabled = true;
+        currentSession.chat_history = currentSession.chat_history || [];
+        currentSession.chat_history.push({ role: 'user', content: q });
+        renderChatMessages();
+
+        try {
+          var res = await fetch('/api/chat', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ session_id: currentSession.session_id, question: q }),
+          });
+          var data = await res.json();
+          if (!res.ok) throw new Error(data.detail || 'Chat failed.');
+          currentSession.chat_history.push({ role: 'assistant', content: data.answer });
+        } catch (err) {
+          currentSession.chat_history.push({ role: 'assistant', content: 'Error: ' + (err.message || err) });
+        } finally {
+          chatSendBtn.disabled = false;
+          renderChatMessages();
+        }
+      }
+
+      chatSendBtn.addEventListener('click', sendChat);
+      chatInput.addEventListener('keydown', function (e) {
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          sendChat();
+        }
+      });
+
+      // ── 7. Unslop Summary ──────────────────────────────────────────────────
+      var unslopBtn = document.getElementById('unslop-btn');
+      unslopBtn.addEventListener('click', async function () {
+        if (!currentSession || !currentSession.summary) return;
+        unslopBtn.disabled = true;
+        var orig = unslopBtn.querySelector('span:last-child').textContent;
+        unslopBtn.querySelector('span:last-child').textContent = 'Polishing…';
+        try {
+          var res = await fetch('/api/unslop', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ text: currentSession.summary }),
+          });
+          var data = await res.json();
+          if (res.ok && data.text) {
+            currentSession.summary = data.text;
+            document.getElementById('notes-summary').textContent = data.text;
+          }
+        } finally {
+          unslopBtn.disabled = false;
+          unslopBtn.querySelector('span:last-child').textContent = orig;
+        }
+      });
+
+      refreshRecordings();
+    })();
+  </script>
+</body>
 </html>

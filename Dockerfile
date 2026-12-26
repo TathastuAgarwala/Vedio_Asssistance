@@ -1,13 +1,4 @@
-# Stage 1: Build React frontend
-FROM node:20-alpine AS frontend-builder
-WORKDIR /frontend
-COPY frontend/package.json frontend/package-lock.json ./
-RUN npm ci --no-audit --no-fund
-COPY frontend/ ./
-RUN npm run build
-
-# Stage 2: Python runtime (CPU-only PyTorch + ffmpeg + nodejs)
-FROM python:3.11-slim
+﻿FROM python:3.11-slim
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
@@ -26,8 +17,8 @@ RUN pip install --no-cache-dir -r Requirements.txt
 
 COPY core/ ./core/
 COPY utils/ ./utils/
-COPY server.py ./
-COPY --from=frontend-builder /frontend/dist ./frontend/dist
+COPY frontend/ ./frontend/
+COPY main.py server.py ./
 
 EXPOSE 8000
 

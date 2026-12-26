@@ -1,128 +1,75 @@
 import os
-import requests
+import tempfile
+from groq import Groq
 from pydub import AudioSegment
 
-# Sarvam's sync STT-translate API rejects audio longer than 30s.
-# We slice each chunk into 25s pieces (with a 5s safety margin) before sending.
-SARVAM_PIECE_SECONDS = 25
+# Groq's free tier enforces a 25 MB per-file upload limit for audio.
+# Converting each chunk to mono 16 kHz 64 kbps MP3 keeps 10 min ≈ 4.8 MB.
+MAX_UPLOAD_BYTES = 24 * 1024 * 1024
 
 
-WHISPER_MODEL = os.getenv("WHISPER_MODEL", "tiny")
+def _get_groq_api_key() -> str:
+    api_key = os.getenv("GROQ_API_KEY")
+    if not api_key:
+        raise RuntimeError("GROQ_API_KEY is not set in environment / .env")
+    return api_key
 
 
-SARVAM_API_KEY = os.getenv("SARVAM_API_KEY")
-SARVAM_STT_TRANSLATE_URL = "https://api.sarvam.ai/speech-to-text-translate"
-SARVAM_MODEL = os.getenv("SARVAM_STT_MODEL", "saaras:v2.5")
-
-_model = None
+def _get_stt_model() -> str:
+    return os.getenv("GROQ_STT_MODEL", "whisper-large-v3-turbo")
 
 
-def load_model():
-    global _model
-    if _model is None:
-        import whisper
-
-        print(f"Loading Whisper model: {WHISPER_MODEL} ...")
-        _model = whisper.load_model(WHISPER_MODEL)
-        print("Whisper model loaded.")
-    return _model 
+def _export_compact_mp3(chunk_path: str, out_path: str, bitrate: str = "64k") -> str:
+    audio = AudioSegment.from_file(chunk_path)
+    audio = audio.set_channels(1).set_frame_rate(16000)
+    audio.export(out_path, format="mp3", bitrate=bitrate)
+    return out_path
 
 
-def transcribe_chunk_whisper(chunk_path: str) -> str:
+def _transcribe_file(client: Groq, audio_path: str, language: str) -> str:
+    kwargs = {
+        "model": _get_stt_model(),
+        "response_format": "json",
+    }
+    # Pass explicit language for English; let Whisper auto-detect for Hinglish/Hindi.
+    if language.lower() == "english":
+        kwargs["language"] = "en"
 
-    model = load_model()  
-
-    result = model.transcribe(chunk_path, task="transcribe")  
-    return result["text"]  
-
-
-def _send_to_sarvam(piece_path: str) -> str:
-    """Send one ≤30s WAV file to Sarvam and return the English transcript."""
-    api_key = os.getenv("SARVAM_API_KEY") or SARVAM_API_KEY
-    headers = {"api-subscription-key": api_key}
-
-    with open(piece_path, "rb") as f:
-        files = {"file": (os.path.basename(piece_path), f, "audio/wav")}
-        data = {"model": SARVAM_MODEL, "with_diarization": "false"}
-        response = requests.post(
-            SARVAM_STT_TRANSLATE_URL,
-            headers=headers,
-            files=files,
-            data=data,
-            timeout=120,
+    with open(audio_path, "rb") as f:
+        result = client.audio.transcriptions.create(
+            file=(os.path.basename(audio_path), f.read()),
+            **kwargs,
         )
-
-    if not response.ok:
-        print(f"\n❌ Sarvam returned {response.status_code}")
-        print(f"Response body: {response.text}\n")
-        response.raise_for_status()
-
-    return response.json().get("transcript", "")
-
-
-def transcribe_chunk_sarvam(chunk_path: str) -> str:
-    """
-    Sarvam sync API only accepts ≤30s audio. We split this chunk into
-    25-second pieces, send each separately, and join the transcripts.
-    """
-    if not (os.getenv("SARVAM_API_KEY") or SARVAM_API_KEY):
-        raise RuntimeError("SARVAM_API_KEY is not set in environment / .env")
-
-    audio = AudioSegment.from_wav(chunk_path)
-    piece_ms = SARVAM_PIECE_SECONDS * 1000
-
-    full_text = ""
-    total_pieces = (len(audio) + piece_ms - 1) // piece_ms
-
-    for i, start in enumerate(range(0, len(audio), piece_ms)):
-        piece = audio[start: start + piece_ms]
-        piece_path = f"{chunk_path}_sv_{i}.wav"
-        piece.export(piece_path, format="wav")
-
-        try:
-            print(f"  → Sarvam piece {i + 1}/{total_pieces} ...")
-            full_text += _send_to_sarvam(piece_path) + " "
-        finally:
-            if os.path.exists(piece_path):
-                os.remove(piece_path)
-
-    return full_text.strip()
-
-   
-
-
-
-def _use_sarvam(language: str) -> bool:
-    """Use Sarvam API for Hindi/Hinglish, or for English when SARVAM_API_KEY is set (avoids loading local Torch/Whisper in 512MB containers)."""
-    if language.lower() in ("hinglish", "hindi"):
-        return True
-    has_sarvam = bool(os.getenv("SARVAM_API_KEY") or SARVAM_API_KEY)
-    force_local = os.getenv("USE_LOCAL_WHISPER", "").strip().lower() in ("1", "true", "yes")
-    return has_sarvam and not force_local
+    return (getattr(result, "text", None) or "").strip()
 
 
 def transcribe_chunk(chunk_path: str, language: str = "english") -> str:
-    """Route one chunk to Sarvam API or local Whisper."""
-    if _use_sarvam(language):
-        return transcribe_chunk_sarvam(chunk_path)
-    return transcribe_chunk_whisper(chunk_path)
+    """Transcribe a single audio chunk using Groq's Whisper API."""
+    client = Groq(api_key=_get_groq_api_key())
+
+    tmp_fd, tmp_mp3 = tempfile.mkstemp(suffix=".mp3")
+    os.close(tmp_fd)
+    try:
+        _export_compact_mp3(chunk_path, tmp_mp3, bitrate="64k")
+        if os.path.getsize(tmp_mp3) > MAX_UPLOAD_BYTES:
+            _export_compact_mp3(chunk_path, tmp_mp3, bitrate="32k")
+        return _transcribe_file(client, tmp_mp3, language=language)
+    finally:
+        if os.path.exists(tmp_mp3):
+            os.remove(tmp_mp3)
 
 
 def transcribe_all(chunks: list, language: str = "english") -> str:
+    """Transcribe all audio chunks using Groq's Whisper API."""
+    model = _get_stt_model()
+    print(f"Using Groq STT ({model}) for transcription.")
 
-    full_transcript = ""
-
-    engine = "Sarvam AI" if _use_sarvam(language) else "Whisper"
-    print(f"Using {engine} for transcription.")
-
-    for i, chunk in enumerate(chunks):  
-
+    full_transcript = []
+    for i, chunk in enumerate(chunks):
         print(f"Transcribing chunk {i + 1}/{len(chunks)}...")
-
-        text = transcribe_chunk(chunk, language=language)  
-
-        full_transcript += text + " "  
+        text = transcribe_chunk(chunk, language=language)
+        if text:
+            full_transcript.append(text)
 
     print("Transcription complete.")
-
-    return full_transcript.strip()  
+    return " ".join(full_transcript).strip()

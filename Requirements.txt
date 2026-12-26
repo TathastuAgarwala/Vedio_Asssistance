@@ -1,29 +1,31 @@
-# ── AI Meeting Assistant ── Requirements.txt ──────────────────────────────────
+# ── ConvoMind — AI Video Assistant ── Requirements.txt ────────────────────────
 # Python >= 3.10 recommended
---extra-index-url https://download.pytorch.org/whl/cpu
 
 # ── Audio / Video acquisition ─────────────────────────────────────────────────
-yt-dlp[default]>=2026.12.06
-youtube-transcript-api>=0.6.2
-pydub>=0.25.1
+yt-dlp[default]>=2026.12.12       # Download audio from YouTube URLs (+ yt-dlp-ejs)
+pydub>=0.25.1                     # Audio file manipulation / format conversion
+audioop-lts>=0.2.1; python_version >= "3.13"  # Restores audioop removed in Python 3.13+
+ffmpeg-python>=0.2.0              # FFmpeg bindings (FFmpeg binary must be installed separately)
 
-# ── Speech-to-Text (local Whisper, CPU-only PyTorch) ──────────────────────────
-torch>=2.2.0
-openai-whisper>=20231117
-
-# ── LLM Orchestration & RAG ───────────────────────────────────────────────────
+# ── Speech-to-Text & LLM (Groq API) ───────────────────────────────────────────
+groq>=0.11.0                      # Groq Whisper STT (English / Hindi / Hinglish)
+langchain>=0.2.0
 langchain-core>=0.2.0
-langchain-mistralai>=0.1.0
+langchain-community>=0.2.0
+langchain-groq>=0.2.0             # LangChain wrapper for Groq API
 langchain-text-splitters>=0.2.0
-chromadb>=0.5.0
-langchain-chroma>=0.1.0
-langchain-huggingface>=0.0.3
 
-# ── FastAPI Backend ───────────────────────────────────────────────────────────
-fastapi>=0.115.0
-uvicorn[standard]>=0.30.0
-python-multipart>=0.0.9
+# ── RAG Pipeline ──────────────────────────────────────────────────────────────
+chromadb>=0.5.0                   # Local vector store
+langchain-chroma>=0.1.0           # LangChain ↔ Chroma bridge
+sentence-transformers>=3.0.0      # HuggingFace embedding models
+langchain-huggingface>=0.0.3      # LangChain ↔ HuggingFace embeddings bridge
+huggingface-hub>=0.23.0           # Model downloading from HuggingFace Hub
+
+# ── Web Server ────────────────────────────────────────────────────────────────
+fastapi>=0.115.0                  # REST API & static UI server
+uvicorn>=0.30.0                   # ASGI server
+python-multipart>=0.0.9           # File upload support
 
 # ── Utilities ─────────────────────────────────────────────────────────────────
-python-dotenv>=1.0.0
-requests>=2.32.0
+python-dotenv>=1.0.0              # Load API keys from .env

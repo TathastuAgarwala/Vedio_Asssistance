@@ -1,23 +1,31 @@
-import os
-import subprocess
 import yt_dlp
 from pydub import AudioSegment
+import os
+import shutil
 
 DOWNLOAD_DIR = 'downloades'
 os.makedirs(DOWNLOAD_DIR,exist_ok = True)
 
-def download_youtube_audio(url: str) -> str:
-    """Download YouTube audio as WAV, trying multiple player clients and optional cookies/proxy."""
-    output_path = os.path.join(DOWNLOAD_DIR, "%(title)s [%(id)s].%(ext)s")
+class _SilentLogger:
+    def debug(self, msg):
+        pass
+
+    def warning(self, msg):
+        pass
+
+    def error(self, msg):
+        pass
+
+
+def download_youtube_audio(url :str) ->str:
+    output_path = os.path.join(DOWNLOAD_DIR, "%(title)s.%(ext)s")
     base_opts = {
-        "format": "bestaudio*/best",
         "outtmpl": output_path,
-        "js_runtimes": {"node": {}},
-        "remote_components": ["ejs:github"],
         "noplaylist": True,
-        "cachedir": False,
-        "retries": 1,
-        "socket_timeout": 15,
+        "overwrites": True,
+        "retries": 3,
+        "fragment_retries": 3,
+        "extractor_retries": 3,
         "postprocessors": [
             {
                 "key": "FFmpegExtractAudio",
@@ -26,52 +34,52 @@ def download_youtube_audio(url: str) -> str:
             }
         ],
         "quiet": True,
+        "no_warnings": True,
+        "logger": _SilentLogger(),
     }
+    node_path = shutil.which("node")
+    if node_path:
+        base_opts["js_runtimes"] = {"node": {"path": node_path}}
 
-    cookies_file = os.getenv("YTDLP_COOKIES_FILE") or (
-        "cookies.txt" if os.path.isfile("cookies.txt") else None
-    )
-    if cookies_file and os.path.isfile(cookies_file):
-        base_opts["cookiefile"] = cookies_file
-
-    proxy = os.getenv("YTDLP_PROXY")
-    if proxy:
-        base_opts["proxy"] = proxy
-
-    strategies = [
-        {},
-        {"extractor_args": {"youtube": {"player_client": ["tv", "android_vr", "ios"]}}},
-        {"format": "best", "extractor_args": {"youtube": {"player_client": ["android", "ios", "web_embedded"]}}},
-        {"format": "best", "extractor_args": {"youtube": {"player_client": ["mweb", "web"]}}},
+    # YouTube frequently returns HTTP 403 on default webm/bestaudio formats;
+    # prefer m4a/HLS first, then fall back across alternative player clients.
+    attempts = [
+        ("m4a audio (140)", {"format": "bestaudio[ext=m4a]/140/bestaudio/best"}),
+        ("HLS audio (m3u8)", {"format": "bestaudio[protocol*=m3u8]/bestaudio/best"}),
+        ("mweb client", {"format": "bestaudio/best", "extractor_args": {"youtube": {"player_client": ["mweb"]}}}),
+        ("android_vr client", {"format": "bestaudio/best", "extractor_args": {"youtube": {"player_client": ["android_vr"]}}}),
+        ("web_embedded client", {"format": "bestaudio/best", "extractor_args": {"youtube": {"player_client": ["web_embedded"]}}}),
+        ("default bestaudio", {"format": "bestaudio/best"}),
     ]
 
-    last_exc: Exception | None = None
-    for overrides in strategies:
-        opts = {**base_opts, **overrides}
+    last_err = None
+    for idx, (label, override) in enumerate(attempts):
+        opts = {**base_opts, **override}
         try:
             with yt_dlp.YoutubeDL(opts) as ydl:
+                if idx > 0:
+                    print(f"Retrying download with fallback: {label}...")
+                    ydl.cache.remove()
                 info = ydl.extract_info(url, download=True)
-                raw_filename = ydl.prepare_filename(info)
-                return os.path.splitext(raw_filename)[0] + ".wav"
-        except Exception as exc:
-            last_exc = exc
+                base, _ = os.path.splitext(ydl.prepare_filename(info))
+                return base + ".wav"
+        except yt_dlp.utils.DownloadError as err:
+            last_err = err
+            err_msg = str(err)
+            if any(k in err_msg for k in ("403", "Forbidden", "Requested format is not available")):
+                continue
+            raise
 
-    raise RuntimeError(
-        f"YouTube blocked audio download from this server IP ({last_exc}). "
-        "Please upload the MP4/MP3/WAV file directly using 'Attach MP4 or audio'."
-    ) from last_exc
+    raise RuntimeError(f"All YouTube download strategies failed for {url}: {last_err}") from last_err
 
 
 
 def convert_to_wav(input_path: str) -> str:
-    """Convert any audio/video file to 16kHz mono WAV using ffmpeg with minimal RAM."""
+    """Convert any audio/video file to WAV format using pydub."""
     output_path = os.path.splitext(input_path)[0] + "_converted.wav"
-    subprocess.run(
-        ["ffmpeg", "-y", "-i", input_path, "-vn", "-ac", "1", "-ar", "16000", output_path],
-        check=True,
-        stdout=subprocess.DEVNULL,
-        stderr=subprocess.PIPE,
-    )
+    audio = AudioSegment.from_file(input_path)
+    audio = audio.set_channels(1).set_frame_rate(16000) #16khz
+    audio.export(output_path, format="wav")
     return output_path
 
 

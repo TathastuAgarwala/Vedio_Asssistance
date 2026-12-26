@@ -1,17 +1,13 @@
-services:
+﻿services:
   - type: web
     name: convomind-api
     runtime: docker
     plan: free
     healthCheckPath: /api/health
     envVars:
-      - key: WHISPER_MODEL
-        value: tiny
-      - key: MISTRAL_API_KEY
+      - key: GROQ_API_KEY
         sync: false
-      - key: SARVAM_API_KEY
-        sync: false
-      - key: YTDLP_COOKIES_FILE
-        sync: false
-      - key: YTDLP_PROXY
-        sync: false
+      - key: GROQ_MODEL
+        value: openai/gpt-oss-120b
+      - key: GROQ_STT_MODEL
+        value: whisper-large-v3-turbo
