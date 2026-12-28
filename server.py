@@ -1,5 +1,6 @@
 import json
 import os
+import shutil
 import tempfile
 import threading
 import time
@@ -16,7 +17,7 @@ from pydantic import BaseModel
 from langchain_core.output_parsers import StrOutputParser
 from langchain_core.prompts import ChatPromptTemplate
 
-from utils.audio_processor import DOWNLOAD_DIR, process_input
+from utils.audio_processor import process_input
 from core.transcriber import transcribe_all
 from core.summarizer import generate_title, get_llm, summarize
 from core.extractor import (
@@ -85,18 +86,21 @@ def _run_pipeline_job(
     source: str,
     language: str,
     display_source: str,
-    cleanup_path: str | None = None,
+    job_dir: str,
 ) -> None:
     session_id = uuid.uuid4().hex[:12]
     collection_name = f"session_{session_id}"
     try:
         _set_step(job_id, "audio", "active")
-        chunks = process_input(source)
+        chunks = process_input(source, work_dir=job_dir)
         _set_step(job_id, "audio", "done")
 
         _set_step(job_id, "transcript", "active")
         transcript = transcribe_all(chunks, language=language)
         _set_step(job_id, "transcript", "done")
+
+        # Transcription is complete; remove all temporary audio/chunk files immediately.
+        shutil.rmtree(job_dir, ignore_errors=True)
 
         _set_step(job_id, "title", "active")
         title = generate_title(transcript)
@@ -146,11 +150,8 @@ def _run_pipeline_job(
                 if v == "active":
                     JOBS[job_id]["steps"][k] = "pending"
     finally:
-        if cleanup_path and os.path.exists(cleanup_path):
-            try:
-                os.remove(cleanup_path)
-            except OSError:
-                pass
+        if job_dir and os.path.exists(job_dir):
+            shutil.rmtree(job_dir, ignore_errors=True)
 
 
 class ChatRequest(BaseModel):
@@ -178,24 +179,26 @@ async def start_analysis(
     language: str = Form("hinglish"),
     file: UploadFile | None = File(None),
 ):
-    cleanup_path = None
-    if file is not None and file.filename:
-        os.makedirs(DOWNLOAD_DIR, exist_ok=True)
-        ext = Path(file.filename).suffix or ".mp4"
-        fd, temp_path = tempfile.mkstemp(suffix=ext, dir=DOWNLOAD_DIR)
-        with os.fdopen(fd, "wb") as out_f:
-            out_f.write(await file.read())
-        source = temp_path
-        display_source = file.filename
-        cleanup_path = temp_path
-    elif url.strip():
-        source = url.strip()
-        display_source = source
-    else:
-        raise HTTPException(
-            status_code=400,
-            detail="Provide a YouTube URL/file path or upload a video/audio file.",
-        )
+    job_dir = tempfile.mkdtemp(prefix="convomind_")
+    try:
+        if file is not None and file.filename:
+            ext = Path(file.filename).suffix or ".mp4"
+            temp_path = os.path.join(job_dir, f"upload{ext}")
+            with open(temp_path, "wb") as out_f:
+                out_f.write(await file.read())
+            source = temp_path
+            display_source = file.filename
+        elif url.strip():
+            source = url.strip()
+            display_source = source
+        else:
+            raise HTTPException(
+                status_code=400,
+                detail="Provide a YouTube URL/file path or upload a video/audio file.",
+            )
+    except Exception:
+        shutil.rmtree(job_dir, ignore_errors=True)
+        raise
 
     lang = "english" if language.lower() == "english" else "hinglish"
     job_id = uuid.uuid4().hex[:12]
@@ -211,7 +214,7 @@ async def start_analysis(
 
     thread = threading.Thread(
         target=_run_pipeline_job,
-        args=(job_id, source, lang, display_source, cleanup_path),
+        args=(job_id, source, lang, display_source, job_dir),
         daemon=True,
     )
     thread.start()
