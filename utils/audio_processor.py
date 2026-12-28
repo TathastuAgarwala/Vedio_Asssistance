@@ -43,6 +43,17 @@ def download_youtube_audio(url: str, work_dir: str | None = None) -> str:
     if node_path:
         base_opts["js_runtimes"] = {"node": {"path": node_path}}
 
+    cookies_file = os.getenv("YTDLP_COOKIES_FILE", "").strip()
+    if cookies_file and os.path.isfile(cookies_file):
+        # Copy into the writable job directory so yt-dlp does not fail on read-only secret mounts.
+        writable_cookies = os.path.join(target_dir, "yt_cookies.txt")
+        shutil.copyfile(cookies_file, writable_cookies)
+        base_opts["cookiefile"] = writable_cookies
+
+    proxy_url = os.getenv("YTDLP_PROXY", "").strip()
+    if proxy_url:
+        base_opts["proxy"] = proxy_url
+
     # YouTube frequently returns HTTP 403 on default webm/bestaudio formats;
     # prefer m4a/HLS first, then fall back across alternative player clients.
     attempts = [
