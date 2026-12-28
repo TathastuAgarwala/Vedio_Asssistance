@@ -1,4 +1,9 @@
 ﻿services:
+  - type: keyvalue
+    name: convomind-redis
+    plan: free
+    ipAllowList: []
+
   - type: web
     name: convomind-api
     runtime: docker
@@ -11,3 +16,10 @@
         value: openai/gpt-oss-120b
       - key: GROQ_STT_MODEL
         value: whisper-large-v3-turbo
+      - key: DAILY_ANALYZE_LIMIT
+        value: "30"
+      - key: REDIS_URL
+        fromService:
+          type: keyvalue
+          name: convomind-redis
+          property: connectionString

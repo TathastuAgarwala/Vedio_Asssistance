@@ -10,9 +10,13 @@ from pathlib import Path
 from dotenv import load_dotenv
 load_dotenv(Path(__file__).resolve().parent / ".env", override=True)
 
-from fastapi import FastAPI, File, Form, HTTPException, UploadFile
+from fastapi import FastAPI, File, Form, HTTPException, Request, UploadFile
 from fastapi.responses import FileResponse, JSONResponse
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
+import redis as redis_lib
+from slowapi import Limiter, _rate_limit_exceeded_handler
+from slowapi.errors import RateLimitExceeded
+from slowapi.util import get_remote_address
 
 from langchain_core.output_parsers import StrOutputParser
 from langchain_core.prompts import ChatPromptTemplate
@@ -32,7 +36,51 @@ FRONTEND_HTML = BASE_DIR / "frontend" / "index.html"
 VECTOR_DB_DIR = BASE_DIR / "vector_db"
 SESSIONS_FILE = VECTOR_DB_DIR / "sessions.json"
 
+def _get_client_ip(request: Request) -> str:
+    forwarded = request.headers.get("X-Forwarded-For")
+    if forwarded:
+        return forwarded.split(",")[0].strip()
+    return get_remote_address(request)
+
+
+REDIS_URL = os.getenv("REDIS_URL", "").strip()
+DAILY_ANALYZE_LIMIT = int(os.getenv("DAILY_ANALYZE_LIMIT", "30"))
+
+limiter = Limiter(
+    key_func=_get_client_ip,
+    storage_uri=REDIS_URL if REDIS_URL else "memory://",
+)
+
+_redis_client = None
+if REDIS_URL:
+    try:
+        _redis_client = redis_lib.from_url(REDIS_URL, decode_responses=True)
+    except Exception as exc:
+        print(f"Warning: could not initialize Redis client ({exc}); daily quota disabled.")
+
 app = FastAPI(title="ConvoMind — Forest Workspace")
+app.state.limiter = limiter
+app.add_exception_handler(RateLimitExceeded, _rate_limit_exceeded_handler)
+
+
+def _check_daily_quota() -> None:
+    """Enforce a global daily cap on /api/analyze across all IPs when Redis is configured."""
+    if not _redis_client:
+        return
+    try:
+        key = f"convomind:daily_analyze:{time.strftime('%Y-%m-%d')}"
+        count = _redis_client.incr(key)
+        if count == 1:
+            _redis_client.expire(key, 86400)
+        if count > DAILY_ANALYZE_LIMIT:
+            raise HTTPException(
+                status_code=429,
+                detail="Daily analysis quota reached. Please try again tomorrow.",
+            )
+    except HTTPException:
+        raise
+    except Exception as exc:
+        print(f"Warning: Redis daily quota check failed ({exc}).")
 
 JOBS: dict[str, dict] = {}
 SESSIONS: dict[str, dict] = {}
@@ -156,11 +204,11 @@ def _run_pipeline_job(
 
 class ChatRequest(BaseModel):
     session_id: str
-    question: str
+    question: str = Field(..., min_length=1, max_length=1000)
 
 
 class UnslopRequest(BaseModel):
-    text: str
+    text: str = Field(..., min_length=1, max_length=15000)
 
 
 @app.get("/")
@@ -170,11 +218,16 @@ def serve_index():
 
 @app.get("/api/health")
 def health():
-    return {"status": "ok"}
+    return {
+        "status": "ok",
+        "rate_limit_backend": "redis" if REDIS_URL else "memory",
+    }
 
 
 @app.post("/api/analyze")
+@limiter.limit("3/hour")
 async def start_analysis(
+    request: Request,
     url: str = Form(""),
     language: str = Form("hinglish"),
     file: UploadFile | None = File(None),
@@ -196,6 +249,7 @@ async def start_analysis(
                 status_code=400,
                 detail="Provide a YouTube URL/file path or upload a video/audio file.",
             )
+        _check_daily_quota()
     except Exception:
         shutil.rmtree(job_dir, ignore_errors=True)
         raise
@@ -256,7 +310,8 @@ def get_session(session_id: str):
 
 
 @app.post("/api/chat")
-def chat(req: ChatRequest):
+@limiter.limit("20/minute")
+def chat(request: Request, req: ChatRequest):
     question = req.question.strip()
     if not question:
         raise HTTPException(status_code=400, detail="Question cannot be empty.")
@@ -290,7 +345,8 @@ def chat(req: ChatRequest):
 
 
 @app.post("/api/unslop")
-def unslop_notes(req: UnslopRequest):
+@limiter.limit("10/minute")
+def unslop_notes(request: Request, req: UnslopRequest):
     text = req.text.strip()
     if not text:
         raise HTTPException(status_code=400, detail="Nothing to polish.")
